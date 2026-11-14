@@ -42,7 +42,6 @@ services:
       CLIENT_URL: "*"
     ports:
       - "5001:5001"
-      - "3000:5001"
     depends_on:
       mysql:
         condition: service_healthy
@@ -56,9 +55,9 @@ services:
     restart: always
     environment:
       PORT: 80
-      REACT_APP_API_URL: http://40.83.100.54:5001/api
+      REACT_APP_API_URL: http://localhost:5001/api
     ports:
-      - "80:80"
+      - "3000:80"
     depends_on:
       - server
 

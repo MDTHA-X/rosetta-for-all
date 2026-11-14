@@ -157,9 +157,16 @@ class RoundController {
 
   static async setPairingResult(req, res) {
     const { pairing_id, result } = req.body;
+    const ALLOWED_RESULTS = ['1-0', '0-1', '1/2', '+', '-', '0-0'];
 
     if (!pairing_id || !result) {
       return res.status(400).json({ error: 'pairing_id and result are required' });
+    }
+
+    if (!ALLOWED_RESULTS.includes(result)) {
+      return res.status(400).json({
+        error: `Invalid result format. Allowed values: ${ALLOWED_RESULTS.join(', ')}`,
+      });
     }
 
     try {

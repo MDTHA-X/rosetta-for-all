@@ -15,6 +15,7 @@
       --surface-subtle: #21262d;
       --border: #30363d;
       --primary: #1f6feb;
+      --primary-hover: #388bfd;
       --text: #c9d1d9;
       --text-muted: #8b949e;
       --text-bright: #f0f6fc;
@@ -28,6 +29,7 @@
       --surface-subtle: #f3f4f6;
       --border: #d0d7de;
       --primary: #0969da;
+      --primary-hover: #1f7bf2;
       --text: #24292f;
       --text-muted: #57606a;
       --text-bright: #1f2328;
@@ -38,30 +40,41 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
     .navbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.75rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
-    .brand { font-size: 1.25rem; font-weight: 800; color: var(--text-bright); text-decoration: none; }
+    .brand { font-size: 1.25rem; font-weight: 800; color: var(--text-bright); text-decoration: none; cursor: pointer; }
     .nav-actions { display: flex; align-items: center; gap: 0.75rem; }
-    .btn { padding: 0.4rem 0.8rem; border-radius: 6px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text); font-size: 0.85rem; }
+    .btn { padding: 0.45rem 0.9rem; border-radius: 6px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text); font-size: 0.85rem; transition: background 0.15s, opacity 0.15s; }
+    .btn:hover { opacity: 0.9; }
     .btn-primary { background: var(--primary); color: #fff; border: none; }
+    .btn-primary:hover { background: var(--primary-hover); }
     .btn-success { background: var(--success); color: #fff; border: none; }
-    .btn-danger { border-color: var(--danger); color: var(--danger); }
-    .container { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+    .btn-danger { border-color: var(--danger); color: var(--danger); background: transparent; }
+    .btn-danger:hover { background: rgba(218, 54, 51, 0.15); }
+    .btn-sm { padding: 0.25rem 0.55rem; font-size: 0.75rem; }
+    .container { max-width: 1050px; margin: 2rem auto; padding: 0 1rem; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
-    .badge { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+    .badge { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; display: inline-block; }
     .badge-active { background: rgba(35, 134, 54, 0.2); color: var(--success); border: 1px solid var(--success); }
+    .badge-completed { background: rgba(31, 111, 235, 0.2); color: var(--primary); border: 1px solid var(--primary); }
+    .badge-draft { background: rgba(210, 153, 34, 0.2); color: var(--warning); border: 1px solid var(--warning); }
     .tabs { display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
     .tab { padding: 0.6rem 1rem; cursor: pointer; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; }
     .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
     table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-    th, td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-    th { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; background: var(--surface-subtle); }
+    th, td { padding: 0.65rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; background: var(--surface-subtle); }
     .alert { padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; border: 1px solid; }
     .alert-warning { background: rgba(210, 153, 34, 0.15); border-color: var(--warning); color: var(--warning); }
     .alert-danger { background: rgba(218, 54, 51, 0.15); border-color: var(--danger); color: var(--danger); }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+    .alert-success { background: rgba(35, 134, 54, 0.15); border-color: var(--success); color: var(--success); }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(2px); }
     .modal.active { display: flex; }
-    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 440px; }
-    .input { width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text-bright); margin-bottom: 0.75rem; font-family: inherit; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem; width: 100%; max-width: 460px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .input { width: 100%; padding: 0.55rem 0.75rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text-bright); margin-bottom: 0.75rem; font-family: inherit; font-size: 0.9rem; }
+    .input:focus { outline: 1px solid var(--primary); border-color: var(--primary); }
+    .select { width: 100%; padding: 0.55rem 0.75rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text-bright); margin-bottom: 0.75rem; font-family: inherit; font-size: 0.9rem; }
+    .form-group { margin-bottom: 0.85rem; }
+    .form-label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem; }
   </style>
 </head>
 <body>
@@ -81,14 +94,82 @@
   <!-- Login Modal -->
   <div class="modal" id="loginModal">
     <div class="modal-box">
-      <h3 style="margin-bottom: 0.5rem; color: var(--text-bright);">Arbiter Sign In</h3>
+      <h3 style="margin-bottom: 0.35rem; color: var(--text-bright);">Arbiter Sign In</h3>
       <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Default: mdtha / mdtha</p>
       <div id="loginAlert"></div>
-      <input type="text" id="loginUser" class="input" placeholder="Username" value="mdtha">
-      <input type="password" id="loginPass" class="input" placeholder="Password" value="mdtha">
-      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="loginUser" class="input" placeholder="Username" value="mdtha">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="loginPass" class="input" placeholder="Password" value="mdtha">
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
         <button class="btn" onclick="closeLoginModal()">Cancel</button>
         <button class="btn btn-primary" onclick="doLogin()">Sign In</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Tournament Modal -->
+  <div class="modal" id="createTournamentModal">
+    <div class="modal-box">
+      <h3 style="margin-bottom: 1rem; color: var(--text-bright);">Create New Tournament</h3>
+      <div id="createTournamentAlert"></div>
+      <div class="form-group">
+        <label class="form-label">Tournament Name</label>
+        <input type="text" id="tName" class="input" placeholder="e.g. Grand Swiss 2026">
+      </div>
+      <div class="form-group">
+        <label class="form-label">URL Slug (Unique)</label>
+        <input type="text" id="tSlug" class="input" placeholder="e.g. grand-swiss-2026">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Time Control</label>
+        <input type="text" id="tTime" class="input" placeholder="e.g. 15+10" value="15+10">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Total Rounds</label>
+        <input type="number" id="tRounds" class="input" placeholder="e.g. 5" value="5">
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
+        <button class="btn" onclick="closeModal('createTournamentModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="doCreateTournament()">Create Tournament</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Player Modal -->
+  <div class="modal" id="addPlayerModal">
+    <div class="modal-box">
+      <h3 style="margin-bottom: 1rem; color: var(--text-bright);">Register Player</h3>
+      <div id="addPlayerAlert"></div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" id="pName" class="input" placeholder="e.g. Magnus Carlsen">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rating</label>
+        <input type="number" id="pRating" class="input" placeholder="e.g. 2800" value="1200">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title (Optional)</label>
+        <select id="pTitle" class="select">
+          <option value="">None</option>
+          <option value="GM">GM - Grandmaster</option>
+          <option value="IM">IM - International Master</option>
+          <option value="FM">FM - FIDE Master</option>
+          <option value="CM">CM - Candidate Master</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Batch / Affiliation</label>
+        <input type="text" id="pBatch" class="input" placeholder="e.g. 2026" value="2026">
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
+        <button class="btn" onclick="closeModal('addPlayerModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="doAddPlayer()">Add Player</button>
       </div>
     </div>
   </div>
@@ -97,6 +178,7 @@
     const API = window.ROSETTA_API_URL || '/api';
     let currentUser = null;
     let currentTournament = null;
+    let playersCache = {};
 
     function toggleTheme() {
       const html = document.documentElement;
@@ -105,15 +187,23 @@
       document.getElementById('themeBtn').textContent = next === 'dark' ? '🌙' : '☀️';
     }
 
+    function authHeaders() {
+      const token = localStorage.getItem('token');
+      return {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+      };
+    }
+
     async function checkUser() {
       const token = localStorage.getItem('token');
       if (!token) return;
       try {
-        const res = await fetch(API + '/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
+        const res = await fetch(API + '/auth/me', { headers: authHeaders() });
         const data = await res.json();
         if (data.logged_in) {
           currentUser = data;
-          document.getElementById('userBadge').textContent = '👤 ' + data.username;
+          document.getElementById('userBadge').textContent = '👤 ' + data.username + (data.is_super ? ' (Super)' : '');
           document.getElementById('userBadge').style.display = 'inline-block';
           document.getElementById('loginBtn').textContent = 'Logout';
           document.getElementById('loginBtn').onclick = doLogout;
@@ -123,6 +213,8 @@
 
     function openLoginModal() { document.getElementById('loginModal').classList.add('active'); }
     function closeLoginModal() { document.getElementById('loginModal').classList.remove('active'); }
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
     async function doLogin() {
       const u = document.getElementById('loginUser').value;
@@ -139,7 +231,7 @@
         const data = await res.json();
 
         if (res.status === 429) {
-          alertBox.innerHTML = '<div class="alert alert-warning">⚠️ Rate limit: 10 requests / 3 min. Try again later.</div>';
+          alertBox.innerHTML = '<div class="alert alert-warning">⚠️ Rate limit active: 10 requests / 3 min. Try again later.</div>';
           return;
         }
         if (!res.ok) {
@@ -169,31 +261,94 @@
     async function loadTournaments() {
       currentTournament = null;
       const root = document.getElementById('app');
-      root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;"><h2>Tournaments</h2></div>';
+      const isSuper = currentUser && currentUser.is_super;
+
+      root.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+          <div>
+            <h2>Tournaments</h2>
+            <p style="font-size:0.85rem;color:var(--text-muted);">Manage Swiss competitions, pairings & FIDE tiebreaks</p>
+          </div>
+          ${isSuper ? '<button class="btn btn-primary" onclick="openModal(\'createTournamentModal\')">+ Create Tournament</button>' : ''}
+        </div>
+        <div id="tournamentsList"><p>Loading tournaments...</p></div>
+      `;
 
       try {
-        const res = await fetch(API + '/tournaments');
+        const res = await fetch(API + '/tournaments', { headers: authHeaders() });
         const list = await res.json();
+        const listDiv = document.getElementById('tournamentsList');
+
         if (!list || list.length === 0) {
-          root.innerHTML += '<div class="card"><p>No tournaments active. Seed database to begin.</p></div>';
+          listDiv.innerHTML = '<div class="card"><p>No tournaments active. Create one to begin.</p></div>';
           return;
         }
-        list.forEach(t => {
-          root.innerHTML += `
-            <div class="card">
-              <div class="card-header">
-                <h3>${t.name}</h3>
-                <span class="badge badge-active">${t.status.toUpperCase()}</span>
-              </div>
-              <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1rem;">
-                ⏱️ ${t.time_control} • 🔄 ${t.rounds_count} Rounds • Type: ${t.type}
-              </p>
-              <button class="btn btn-primary" onclick="viewTournament(${t.id})">Open Tournament Hub →</button>
+
+        listDiv.innerHTML = list.map(t => `
+          <div class="card">
+            <div class="card-header">
+              <h3>${t.name}</h3>
+              <span class="badge badge-active">${t.status.toUpperCase()}</span>
             </div>
-          `;
-        });
+            <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1rem;">
+              ⏱️ ${t.time_control} • 🔄 ${t.rounds_count} Rounds • Type: ${t.type} • Slug: <code>${t.slug}</code>
+            </p>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <button class="btn btn-primary" onclick="viewTournament(${t.id})">Open Tournament Hub →</button>
+              ${isSuper ? `<button class="btn btn-danger btn-sm" onclick="doDeleteTournament(${t.id}, '${t.name.replace(/'/g, "\\'")}')">Delete</button>` : ''}
+            </div>
+          </div>
+        `).join('');
       } catch (err) {
-        root.innerHTML += '<div class="alert alert-danger">Failed to connect to API: ' + err.message + '</div>';
+        document.getElementById('tournamentsList').innerHTML = '<div class="alert alert-danger">Failed to connect to API: ' + err.message + '</div>';
+      }
+    }
+
+    async function doCreateTournament() {
+      const name = document.getElementById('tName').value.trim();
+      const slug = document.getElementById('tSlug').value.trim();
+      const time_control = document.getElementById('tTime').value.trim();
+      const rounds_count = parseInt(document.getElementById('tRounds').value, 10);
+      const alertBox = document.getElementById('createTournamentAlert');
+      alertBox.innerHTML = '';
+
+      if (!name || !slug) {
+        alertBox.innerHTML = '<div class="alert alert-danger">Name and slug are required.</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch(API + '/tournaments', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ name, slug, time_control, rounds_count })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alertBox.innerHTML = '<div class="alert alert-danger">' + (data.error || 'Failed to create') + '</div>';
+          return;
+        }
+        closeModal('createTournamentModal');
+        viewTournament(data.id);
+      } catch (e) {
+        alertBox.innerHTML = '<div class="alert alert-danger">' + e.message + '</div>';
+      }
+    }
+
+    async function doDeleteTournament(id, name) {
+      if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+      try {
+        const res = await fetch(API + '/tournaments/' + id, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        if (res.ok) loadTournaments();
+        else {
+          const d = await res.json();
+          alert(d.error || 'Failed to delete tournament');
+        }
+      } catch (e) {
+        alert(e.message);
       }
     }
 
@@ -202,44 +357,67 @@
       root.innerHTML = '<p>Loading tournament details...</p>';
 
       try {
-        const [tRes, rRes] = await Promise.all([
-          fetch(API + '/tournaments/' + id),
-          fetch(API + '/rounds?tournament_id=' + id + '&standings=true')
+        const [tRes, rRes, pRes] = await Promise.all([
+          fetch(API + '/tournaments/' + id, { headers: authHeaders() }),
+          fetch(API + '/rounds?tournament_id=' + id + '&standings=true', { headers: authHeaders() }),
+          fetch(API + '/players?tournament_id=' + id, { headers: authHeaders() })
         ]);
+
         currentTournament = await tRes.json();
         const rData = await rRes.json();
+        const players = await pRes.json();
+
+        playersCache = {};
+        (players || []).forEach(p => { playersCache[p.id] = p; });
+
         const rounds = rData.rounds || [];
         const standings = rData.standings || [];
 
-        renderTournamentHub(currentTournament, rounds, standings);
+        renderTournamentHub(currentTournament, rounds, standings, players || []);
       } catch (err) {
         root.innerHTML = '<div class="alert alert-danger">Error: ' + err.message + '</div>';
       }
     }
 
-    function renderTournamentHub(t, rounds, standings) {
+    function renderTournamentHub(t, rounds, standings, players) {
       const root = document.getElementById('app');
-      const isArbiter = !!currentUser;
+      const canManage = currentUser && (currentUser.is_super || t.can_manage);
+      const nextRoundNum = rounds.length + 1;
+      const canGenerate = canManage && (rounds.length < t.rounds_count);
 
       let html = `
-        <div style="margin-bottom:1rem;">
+        <div style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;">
           <button class="btn" onclick="loadTournaments()">← Back to Tournaments</button>
+          <div style="display:flex;gap:0.5rem;">
+            ${canManage ? `<button class="btn btn-sm btn-primary" onclick="openModal('addPlayerModal')">+ Add Player</button>` : ''}
+            ${canGenerate ? `<button class="btn btn-sm btn-success" onclick="doGenerateRound(${t.id})">⚔️ Pair Round ${nextRoundNum}</button>` : ''}
+          </div>
         </div>
+
         <div class="card">
-          <h2>${t.name}</h2>
+          <div class="card-header">
+            <h2>${t.name}</h2>
+            <span class="badge badge-active">${t.status.toUpperCase()}</span>
+          </div>
           <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.25rem;">
-            Time Control: ${t.time_control} • Total Rounds: ${t.rounds_count}
+            ⏱️ Time Control: ${t.time_control} • 🔄 Max Rounds: ${t.rounds_count} • 👥 Players: ${players.length}
           </p>
         </div>
+
+        <div id="hubAlert"></div>
+
         <div class="tabs">
           <div class="tab active" onclick="switchTab(this, 'tab-standings')">📊 FIDE Standings</div>
           <div class="tab" onclick="switchTab(this, 'tab-pairings')">⚔️ Rounds & Pairings (${rounds.length})</div>
+          <div class="tab" onclick="switchTab(this, 'tab-players')">👥 Players Roster (${players.length})</div>
         </div>
 
+        <!-- Standings Tab -->
         <div id="tab-standings">
           <table>
             <thead><tr><th>#</th><th>Player</th><th>Rtg</th><th>PTS</th><th>BH</th><th>SB</th><th>Koya</th><th>TPR</th></tr></thead>
             <tbody>
+              ${standings.length === 0 ? '<tr><td colspan="8">No standings available yet.</td></tr>' : ''}
               ${standings.map(s => `
                 <tr>
                   <td><b>${s.rank}</b></td>
@@ -256,34 +434,225 @@
           </table>
         </div>
 
+        <!-- Pairings Tab -->
         <div id="tab-pairings" style="display:none;">
-          ${rounds.length === 0 ? '<p>No rounds generated yet.</p>' : ''}
+          ${rounds.length === 0 ? '<p style="color:var(--text-muted);">No rounds paired yet. Click "Pair Round 1" to start!</p>' : ''}
           ${rounds.map(r => `
             <div class="card" style="margin-top:1rem;">
               <div class="card-header">
-                <h4>Round ${r.number}</h4>
-                <span class="badge" style="${r.status === 'completed' ? 'background:rgba(35,134,54,0.2);color:var(--success)' : 'background:rgba(210,153,34,0.2);color:var(--warning)'}">
-                  ${r.status.toUpperCase()}
-                </span>
+                <div>
+                  <h4>Round ${r.number}</h4>
+                  <span class="badge ${r.status === 'completed' ? 'badge-completed' : 'badge-draft'}">
+                    ${r.status.toUpperCase()}
+                  </span>
+                </div>
+                ${canManage ? `
+                  <div style="display:flex;gap:0.4rem;">
+                    ${r.status === 'draft' ? `<button class="btn btn-sm btn-success" onclick="doCompleteRound(${r.id})">Complete Round</button>` : `<button class="btn btn-sm" onclick="doReopenRound(${r.id})">Reopen</button>`}
+                    <button class="btn btn-sm btn-danger" onclick="doDeleteRound(${r.id})">Delete</button>
+                  </div>
+                ` : ''}
               </div>
               <table>
-                <thead><tr><th>Bd</th><th>White</th><th style="text-align:center;">Score</th><th>Black</th></tr></thead>
+                <thead><tr><th>Bd</th><th>White</th><th style="text-align:center;">Result</th><th>Black</th></tr></thead>
                 <tbody>
-                  ${(r.pairings || []).map(p => `
-                    <tr>
-                      <td>${p.board}</td>
-                      <td>Player #${p.white_id || '-'}</td>
-                      <td style="text-align:center;font-weight:700;">${p.result || (p.is_bye ? 'BYE (0.5)' : '-')}</td>
-                      <td>Player #${p.black_id || '-'}</td>
-                    </tr>
-                  `).join('')}
+                  ${(r.pairings || []).map(p => {
+                    const white = playersCache[p.white_id]?.name || (p.white_id ? `Player #${p.white_id}` : '-');
+                    const black = playersCache[p.black_id]?.name || (p.black_id ? `Player #${p.black_id}` : '-');
+                    return `
+                      <tr>
+                        <td>${p.board}</td>
+                        <td><b>${white}</b></td>
+                        <td style="text-align:center;">
+                          ${canManage && r.status === 'draft' && !p.is_bye ? `
+                            <select class="select" style="width:auto;margin:0;padding:2px 6px;font-size:0.8rem;" onchange="doSetResult(${p.id}, this.value)">
+                              <option value="">${p.result || 'Set Result'}</option>
+                              <option value="1-0">1-0 (White Win)</option>
+                              <option value="0-1">0-1 (Black Win)</option>
+                              <option value="1/2">1/2 (Draw)</option>
+                              <option value="+">+ (White Forfeit Win)</option>
+                              <option value="-">- (Black Forfeit Win)</option>
+                            </select>
+                          ` : `<span style="font-weight:700;color:var(--primary);">${p.result || (p.is_bye ? 'BYE (0.5)' : '-')}</span>`}
+                        </td>
+                        <td><b>${black}</b></td>
+                      </tr>
+                    `;
+                  }).join('')}
                 </tbody>
               </table>
             </div>
           `).join('')}
         </div>
+
+        <!-- Players Tab -->
+        <div id="tab-players" style="display:none;">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Title</th><th>Rating</th><th>Batch</th><th>Status</th>${canManage ? '<th>Action</th>' : ''}</tr></thead>
+            <tbody>
+              ${players.length === 0 ? '<tr><td colspan="7">No players registered.</td></tr>' : ''}
+              ${players.map((p, idx) => `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td><b>${p.name}</b></td>
+                  <td>${p.title ? '<span class="badge" style="background:rgba(31,111,235,0.2);color:var(--primary);">' + p.title + '</span>' : '-'}</td>
+                  <td>${p.rating}</td>
+                  <td>${p.batch || '-'}</td>
+                  <td><span class="badge ${p.active ? 'badge-active' : 'badge-draft'}">${p.active ? 'Active' : 'Withdrawn'}</span></td>
+                  ${canManage ? `<td><button class="btn btn-sm btn-danger" onclick="doDeletePlayer(${p.id}, '${p.name.replace(/'/g, "\\'")}')">Remove</button></td>` : ''}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
       `;
       root.innerHTML = html;
+    }
+
+    async function doGenerateRound(tournamentId) {
+      try {
+        const res = await fetch(API + '/rounds/generate', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ tournament_id: tournamentId })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Failed to generate round');
+          return;
+        }
+        viewTournament(tournamentId);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function doSetResult(pairingId, result) {
+      if (!result) return;
+      try {
+        const res = await fetch(API + '/rounds/pairings/result', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ pairing_id: pairingId, result })
+        });
+        if (!res.ok) {
+          const d = await res.json();
+          alert(d.error || 'Failed to record result');
+          return;
+        }
+        viewTournament(currentTournament.id);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function doCompleteRound(roundId) {
+      try {
+        const res = await fetch(API + '/rounds/complete', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ round_id: roundId })
+        });
+        if (!res.ok) {
+          const d = await res.json();
+          alert(d.error || 'Failed to complete round');
+          return;
+        }
+        viewTournament(currentTournament.id);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function doReopenRound(roundId) {
+      try {
+        const res = await fetch(API + '/rounds/reopen', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ round_id: roundId })
+        });
+        if (!res.ok) {
+          const d = await res.json();
+          alert(d.error || 'Failed to reopen round');
+          return;
+        }
+        viewTournament(currentTournament.id);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function doDeleteRound(roundId) {
+      if (!confirm('Are you sure you want to delete this round?')) return;
+      try {
+        const res = await fetch(API + '/rounds/' + roundId, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        if (!res.ok) {
+          const d = await res.json();
+          alert(d.error || 'Failed to delete round');
+          return;
+        }
+        viewTournament(currentTournament.id);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function doAddPlayer() {
+      const name = document.getElementById('pName').value.trim();
+      const rating = parseInt(document.getElementById('pRating').value, 10) || 1200;
+      const title = document.getElementById('pTitle').value;
+      const batch = document.getElementById('pBatch').value.trim();
+      const alertBox = document.getElementById('addPlayerAlert');
+      alertBox.innerHTML = '';
+
+      if (!name) {
+        alertBox.innerHTML = '<div class="alert alert-danger">Player name is required.</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch(API + '/players', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({
+            tournament_id: currentTournament.id,
+            name,
+            rating,
+            title,
+            batch
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alertBox.innerHTML = '<div class="alert alert-danger">' + (data.error || 'Failed to add player') + '</div>';
+          return;
+        }
+        closeModal('addPlayerModal');
+        viewTournament(currentTournament.id);
+      } catch (e) {
+        alertBox.innerHTML = '<div class="alert alert-danger">' + e.message + '</div>';
+      }
+    }
+
+    async function doDeletePlayer(playerId, playerName) {
+      if (!confirm(`Are you sure you want to remove ${playerName}?`)) return;
+      try {
+        const res = await fetch(API + '/players/' + playerId, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        if (!res.ok) {
+          const d = await res.json();
+          alert(d.error || 'Failed to delete player');
+          return;
+        }
+        viewTournament(currentTournament.id);
+      } catch (e) {
+        alert(e.message);
+      }
     }
 
     function switchTab(el, tabId) {
@@ -291,6 +660,7 @@
       el.classList.add('active');
       document.getElementById('tab-standings').style.display = tabId === 'tab-standings' ? 'block' : 'none';
       document.getElementById('tab-pairings').style.display = tabId === 'tab-pairings' ? 'block' : 'none';
+      document.getElementById('tab-players').style.display = tabId === 'tab-players' ? 'block' : 'none';
     }
 
     // Auto-init

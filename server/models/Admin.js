@@ -32,6 +32,11 @@ class Admin {
     return await db.query('DELETE FROM admins WHERE id = ?', [id]);
   }
 
+  static async countSuperAdmins() {
+    const row = await db.fetch('SELECT COUNT(*) as cnt FROM admins WHERE is_super = 1');
+    return row ? Number(row.cnt) : 0;
+  }
+
   static async getAssignedTournaments(adminId) {
     return await db.fetchAll(
       `SELECT t.id, t.name, t.slug 

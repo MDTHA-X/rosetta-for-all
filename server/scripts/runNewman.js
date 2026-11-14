@@ -57,10 +57,16 @@ async function main() {
   const collectionPath = path.resolve(__dirname, '../../postman/rosetta_collection.json');
   const envPath = path.resolve(__dirname, '../../postman/rosetta_environment.json');
 
+  const env = JSON.parse(JSON.stringify(require(envPath)));
+  const baseVar = env.values.find((v) => v.key === 'baseUrl');
+  if (baseVar) {
+    baseVar.value = baseUrl;
+  }
+
   newman.run(
     {
       collection: require(collectionPath),
-      environment: require(envPath),
+      environment: env,
       reporters: 'cli',
       reporter: {
         cli: {

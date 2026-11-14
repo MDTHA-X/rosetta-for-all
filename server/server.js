@@ -15,6 +15,9 @@ const roundRoutes = require('./routes/roundRoutes');
 const app = express();
 const PORT = process.env.PORT || 5001;
 
+// Trust reverse proxy for accurate IP-based rate limiting in containerized / proxy setups
+app.set('trust proxy', 1);
+
 // CORS Configuration - Allows client from different origins
 const allowedOrigins = [
   'http://localhost:3000',
@@ -81,7 +84,7 @@ let serverInstance = null;
 
 async function startServer() {
   await initDb();
-  serverInstance = app.listen(PORT, () => {
+  serverInstance = app.listen(PORT, '0.0.0.0', () => {
     console.log(`=========================================`);
     console.log(`🚀 Rosetta For All Server running on port ${PORT}`);
     console.log(`📡 Health Check: http://localhost:${PORT}/api/health`);

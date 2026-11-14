@@ -69,6 +69,13 @@ class AdminController {
         return res.status(404).json({ error: 'Admin not found' });
       }
 
+      if (Number(target.is_super) === 1) {
+        const superCount = await Admin.countSuperAdmins();
+        if (superCount <= 1) {
+          return res.status(400).json({ error: 'Cannot delete the last remaining Super Admin account' });
+        }
+      }
+
       await Admin.delete(id);
       return res.json({ success: true });
     } catch (err) {
