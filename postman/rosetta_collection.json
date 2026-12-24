@@ -68,7 +68,7 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
-          "raw": "{\"username\":\"mdtha\",\"password\":\"mdtha\"}"
+          "raw": "{\"username\":\"{{adminUsername}}\",\"password\":\"{{adminPassword}}\"}"
         },
         "url": {
           "raw": "{{baseUrl}}/auth/login",
@@ -111,7 +111,7 @@
             "exec": [
               "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
               "const json = pm.response.json();",
-              "pm.test('Logged in user is verified', function () { pm.expect(json.logged_in).to.be.true; pm.expect(json.username).to.eql('mdtha'); });"
+              "pm.test('Logged in user is verified', function () { pm.expect(json.logged_in).to.be.true; pm.expect(json.username).to.eql(pm.environment.get('adminUsername')); });"
             ]
           }
         }

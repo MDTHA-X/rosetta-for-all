@@ -249,16 +249,12 @@ function computeStandings(players, games) {
     if (a.koya !== b.koya) return b.koya - a.koya;
     if (a.wins !== b.wins) return b.wins - a.wins;
 
-    if (a.score === 0 && a.played === 0 && b.played === 0) {
-      if (a.playerId !== b.playerId) return b.playerId - a.playerId;
-    }
-
     if (a.rating !== b.rating) return b.rating - a.rating;
 
     const h2h = headToHead(a, b, games);
     if (h2h !== 0) return h2h;
 
-    return b.playerId - a.playerId;
+    return a.playerId - b.playerId;
   });
 
   standings.forEach((s, idx) => {

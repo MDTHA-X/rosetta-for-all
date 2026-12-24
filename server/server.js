@@ -15,35 +15,38 @@ const roundRoutes = require('./routes/roundRoutes');
 const app = express();
 const PORT = process.env.PORT || 5001;
 
-// Trust reverse proxy for accurate IP-based rate limiting in containerized / proxy setups
-app.set('trust proxy', 1);
+// Only trust X-Forwarded-For when a proxy in front of the API sets it (TRUST_PROXY=1 for one hop).
+// Trusting it otherwise lets any client pick its own IP and step around the login rate limit.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set('trust proxy', Number.isNaN(hops) ? process.env.TRUST_PROXY : hops);
+}
 
-// CORS Configuration - Allows client from different origins
+// Browsers may only call the API from the web client's own origins. Apps and tools send no
+// Origin header and are not affected. CLIENT_URL takes a comma-separated list, or * for any.
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:8081',
   'http://localhost:19006',
   'http://127.0.0.1:3000',
   'http://127.0.0.1:8081',
-  process.env.CLIENT_URL,
+  ...String(process.env.CLIENT_URL || '').split(',').map((o) => o.trim()),
 ].filter(Boolean);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl, Newman, Postman)
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(null, true); // Permissive for mobile & dev
+      return callback(null, false);
     },
-    credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-access-token'],
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Token verification middleware applied globally

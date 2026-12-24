@@ -47,7 +47,7 @@ function addBox(ctx) {
   return h`<form class="addbox" data-submit="create" novalidate>
     <h2>Add an account</h2>
     <div class="field"><label for="a-user">Username</label><input id="a-user" class="input on-bg" name="username" value="${f.username}" data-in="f-user" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-    <div class="field"><label for="a-pass">Password</label><input id="a-pass" class="input on-bg" name="password" type="password" value="${f.password}" data-in="f-pass" autocomplete="new-password"></div>
+    <div class="field"><label for="a-pass">Password</label><input id="a-pass" class="input on-bg" name="password" type="password" value="${f.password}" data-in="f-pass" autocomplete="new-password" aria-describedby="a-pass-hint"><p class="hint" id="a-pass-hint">At least 8 characters.</p></div>
     <button type="button" class="switch" role="switch" aria-checked="${String(f.super)}" data-act="super"><span class="knob" aria-hidden="true"></span><span>Super admin<span class="hint" style="display:block;margin:2px 0 0;font-weight:400">${f.super ? 'Full access, including this page' : 'Arbiter: only the tournaments you give them'}</span></span></button>
     ${s.formError ? h`<p class="err" role="alert">${s.formError}</p>` : ''}
     ${s.saved ? h`<p role="status"><strong>${s.saved}</strong></p>` : ''}
@@ -134,6 +134,7 @@ export default {
       s.formError = null; s.saved = null;
       const username = f.username.trim();
       if (!username || !f.password) { s.formError = 'Enter a username and a password.'; ctx.update(); return; }
+      if (f.password.length < 8) { s.formError = 'Use at least 8 characters for the password.'; ctx.update(); return; }
       try {
         await Admins.create({ username, password: f.password, is_super: f.super });
       } catch (e) {

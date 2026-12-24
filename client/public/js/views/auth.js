@@ -114,7 +114,7 @@ function renderPassword(m, ctx) {
         ${s.ok ? h`<p class="notice" role="status">Your password is changed.</p>` : ''}
         ${s.error ? h`<p class="err" role="alert">${s.error}</p>` : ''}
         <div class="field"><label for="c-old">Current password</label><input id="c-old" class="input" type="password" name="old" value="${s.a || ''}" data-in="a" autocomplete="current-password"></div>
-        <div class="field"><label for="c-new">New password</label><input id="c-new" class="input" type="password" name="new" value="${s.b || ''}" data-in="b" autocomplete="new-password"></div>
+        <div class="field"><label for="c-new">New password</label><input id="c-new" class="input" type="password" name="new" value="${s.b || ''}" data-in="b" autocomplete="new-password" aria-describedby="c-new-hint"><p class="hint" id="c-new-hint">At least 8 characters.</p></div>
         <div class="field"><label for="c-again">New password again</label><input id="c-again" class="input" type="password" name="again" value="${s.c || ''}" data-in="c" autocomplete="new-password" aria-describedby="c-hint"><p class="hint" id="c-hint" aria-live="polite">${match}</p></div>
         <div class="actions"><button type="submit" class="btn btn-red"${s.sending ? raw(' disabled') : ''}>${s.sending ? 'Saving…' : 'Save password'}</button><a class="btn btn-line" href="#/">Cancel</a></div>
         ${ctx.user.is_super ? h`<a class="linkbtn phone-only" href="#/admins">Admins and arbiters</a>` : ''}
@@ -145,6 +145,7 @@ export const password = {
       s.a = form.old.value; s.b = form.new.value; s.c = form.again.value;
       s.ok = false;
       if (!s.a || !s.b || !s.c) { s.error = 'Fill in all three fields.'; ctx.update(); return; }
+      if (s.b.length < 8) { s.error = 'Use at least 8 characters for the new password.'; ctx.update(); return; }
       if (s.b !== s.c) { s.error = 'The new passwords don’t match.'; ctx.update(); return; }
       s.error = null;
       s.sending = true;

@@ -25,11 +25,18 @@ class AdminController {
     if (!trimmedUsername || !password) {
       return res.status(400).json({ error: 'Username and password are required' });
     }
+    if (trimmedUsername.length > 50) {
+      return res.status(400).json({ error: 'Username is too long (50 characters at most)' });
+    }
 
     try {
       const existing = await Admin.findByUsername(trimmedUsername);
       if (existing) {
         return res.status(400).json({ error: 'An admin with this username already exists' });
+      }
+
+      if (String(password).length < 8) {
+        return res.status(400).json({ error: 'Use at least 8 characters for the password' });
       }
 
       const hash = await bcrypt.hash(password, 10);

@@ -81,7 +81,5 @@ CREATE TABLE IF NOT EXISTS login_limits (
   locked_until INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Default super admin user: mdtha / mdtha
--- password_hash is generated with PHP password_hash('mdtha', PASSWORD_DEFAULT)
-INSERT IGNORE INTO admins (username, password_hash, is_super, created_at) VALUES 
-('mdtha', '$2y$12$eOAu3EcIDLvKR5CZE.h.wuq4dTlfl5cl2OhQdie12Yajrlu4Xeph6', 1, UNIX_TIMESTAMP());
+-- No accounts are seeded here: the server creates the first super admin on its first start
+-- (see ADMIN_USERNAME and ADMIN_PASSWORD in the README).

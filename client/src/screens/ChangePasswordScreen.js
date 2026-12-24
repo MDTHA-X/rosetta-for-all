@@ -31,6 +31,7 @@ export default function ChangePasswordScreen({ user, onLogout }) {
   const save = async () => {
     setOk(false);
     if (!a || !b || !again) { setError('Fill in all three fields.'); return; }
+    if (b.length < 8) { setError('Use at least 8 characters for the new password.'); return; }
     if (b !== again) { setError('The new passwords don’t match.'); return; }
     setError(null);
     setSending(true);
@@ -57,7 +58,7 @@ export default function ChangePasswordScreen({ user, onLogout }) {
           {ok ? <Notice>Your password is changed.</Notice> : null}
           <ErrorText>{error}</ErrorText>
           <Field label="Current password" value={a} onChangeText={(v) => { setA(v); setOk(false); }} secureTextEntry autoCapitalize="none" autoComplete="password" textContentType="password" />
-          <Field label="New password" value={b} onChangeText={setB} secureTextEntry autoCapitalize="none" autoComplete="password-new" textContentType="newPassword" />
+          <Field label="New password" hint="At least 8 characters." value={b} onChangeText={setB} secureTextEntry autoCapitalize="none" autoComplete="password-new" textContentType="newPassword" />
           <Field label="New password again" value={again} onChangeText={setAgain} secureTextEntry autoCapitalize="none" autoComplete="password-new" textContentType="newPassword" hint={match} onSubmitEditing={save} />
           <View style={styles.actions}>
             <Btn kind="red" title={sending ? 'Saving…' : 'Save password'} onPress={save} disabled={sending} style={{ minHeight: 54 }} />
