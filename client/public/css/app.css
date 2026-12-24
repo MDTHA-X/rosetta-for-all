@@ -223,6 +223,8 @@ h1, h2, h3, p { margin: 0; }
 .pt .sc .live-dot { width: 16px; height: 16px; }
 
 .plist { display: none; }
+.none { font-size: 18px; padding: 0 0 8px; }
+.err-on-red { font-weight: 700; padding: 10px 12px; background: var(--onred); color: var(--red); }
 
 /* Enter results */
 .res-cell { padding: 0 10px !important; background: linear-gradient(90deg, var(--wl) 50%, var(--bl) 50%) 0 100% / 100% 1px no-repeat, linear-gradient(90deg, var(--wq) 50%, var(--bq) 50%); }
@@ -260,6 +262,7 @@ h1, h2, h3, p { margin: 0; }
 .pre-card p { font-size: 18px; }
 .pre-card .btn-ink { background: #131413; color: #FFFFFF; }
 .pre-card .btn-line { color: inherit; border-color: currentColor; }
+.pre-card .actions { margin-top: 8px; }
 
 /* ---------- Standings ---------- */
 .lead { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px 56px; }
@@ -524,6 +527,7 @@ h1, h2, h3, p { margin: 0; }
   .prow .dig { font-size: 38px; line-height: 1; }
   .prow .live-dot { width: 13px; height: 13px; }
   .pbye { padding: 16px; font-size: 15px; }
+  .none { padding: 0 16px; font-size: 16px; }
 
   /* Enter results */
   .rcards { display: flex; flex-direction: column; gap: 14px; padding: 0 16px; }
