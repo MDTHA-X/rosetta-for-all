@@ -417,6 +417,7 @@ abbr[title] { text-decoration: none; }
 .tf-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 24px; }
 .stepper { display: flex; border: 1.5px solid var(--ink); background: var(--sf); }
 .stepper button { width: 56px; height: 49px; padding: 0; background: transparent; border: 0; font-size: 24px; }
+.stepper button:disabled, .seg button:disabled { opacity: .4; cursor: not-allowed; }
 .stepper output { flex: 1; display: grid; place-items: center; font-size: 22px; font-weight: 750; }
 .preview { background: #131413; color: #FFFFFF; min-height: 860px; padding: clamp(28px, 3.6vw, 48px) var(--pad); display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
 .preview .k { color: #B2B6B1; }
