@@ -70,6 +70,9 @@ class AuthController {
     if (!new_password) {
       return res.status(400).json({ error: 'New password cannot be empty' });
     }
+    if (String(new_password).length < 8) {
+      return res.status(400).json({ error: 'Use at least 8 characters for the new password' });
+    }
     if (new_password !== (confirm_password || new_password)) {
       return res.status(400).json({ error: 'New passwords do not match' });
     }

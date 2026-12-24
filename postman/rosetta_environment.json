@@ -9,6 +9,18 @@
       "enabled": true
     },
     {
+      "key": "adminPassword",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "adminUsername",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
       "key": "authToken",
       "value": "",
       "type": "default",
@@ -40,4 +52,3 @@
     }
   ]
 }
-

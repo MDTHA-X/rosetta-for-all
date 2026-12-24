@@ -2,7 +2,20 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'rosetta-jwt-secret-key-2026-super-secure';
+const crypto = require('crypto');
+
+// The signing secret must come from the environment. A built-in default would let anyone who
+// has read the source forge a super admin token.
+function resolveSecret() {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET is not set. Set it to a long random value before starting the server in production.');
+  }
+  console.warn('[Auth] JWT_SECRET is not set: using a random secret, so logins end when the server restarts.');
+  return crypto.randomBytes(48).toString('hex');
+}
+
+const JWT_SECRET = resolveSecret();
 
 function generateToken(payload) {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
@@ -68,45 +81,79 @@ async function canManageTournament(adminId, tournamentId) {
   return !!assigned;
 }
 
+// The tournament a request really touches, read from the pairing, round or player it names.
+// Returns { ids: [tournament ids found], missing: 'message' }.
+async function resourceTournaments(req) {
+  const ids = [];
+  const pick = (...keys) => {
+    for (const k of keys) {
+      const v = (req.params && req.params[k]) ?? (req.body && req.body[k]) ?? (req.query && req.query[k]);
+      if (v !== undefined && v !== null && v !== '') return v;
+    }
+    return null;
+  };
+
+  const pairingId = pick('pairing_id');
+  if (pairingId) {
+    const row = await db.fetch(
+      'SELECT r.tournament_id FROM pairings p JOIN rounds r ON p.round_id = r.id WHERE p.id = ?',
+      [pairingId]
+    );
+    if (!row) return { ids, missing: 'Pairing not found' };
+    ids.push(Number(row.tournament_id));
+  }
+
+  const roundId = pick('round_id');
+  if (roundId) {
+    const row = await db.fetch('SELECT tournament_id FROM rounds WHERE id = ?', [roundId]);
+    if (!row) return { ids, missing: 'Round not found' };
+    ids.push(Number(row.tournament_id));
+  }
+
+  if ((req.baseUrl || '').endsWith('/players')) {
+    const playerId = pick('id');
+    if (playerId) {
+      const row = await db.fetch('SELECT tournament_id FROM players WHERE id = ?', [playerId]);
+      if (!row) return { ids, missing: 'Player not found' };
+      ids.push(Number(row.tournament_id));
+    }
+  }
+  return { ids };
+}
+
 async function requireTournamentAdmin(req, res, next) {
   if (!req.user || !req.user.id) {
     return res.status(401).json({ error: 'Unauthorized: Authentication required' });
   }
 
-  // Super Admins have permission to manage all tournaments
-  if (req.user.is_super) {
+  try {
+    const claimed = req.params.tournament_id || req.body.tournament_id || req.query.tournament_id;
+    const { ids, missing } = await resourceTournaments(req);
+    if (missing) return res.status(404).json({ error: missing });
+
+    // Everything named in the request has to belong to one tournament, and to the one claimed.
+    // Otherwise an arbiter could name their own tournament and change another one's data.
+    const all = claimed ? [Number(claimed), ...ids] : ids;
+    if (all.some((id) => id !== all[0])) {
+      return res.status(400).json({ error: 'That item belongs to a different tournament' });
+    }
+
+    const tournamentId = all[0];
+    if (!tournamentId) {
+      return res.status(400).json({ error: 'tournament_id is required' });
+    }
+    req.tournamentId = tournamentId;
+
+    if (req.user.is_super) return next();
+
+    const canManage = await canManageTournament(req.user.id, tournamentId);
+    if (!canManage) {
+      return res.status(403).json({ error: 'Forbidden: You are not assigned to manage this tournament' });
+    }
     return next();
+  } catch (err) {
+    return next(err);
   }
-
-  let tournamentId = req.params.tournament_id || req.body.tournament_id || req.query.tournament_id;
-
-  // Resolve tournament_id from pairing_id if present
-  if (!tournamentId && (req.body.pairing_id || req.params.pairing_id)) {
-    const pId = req.body.pairing_id || req.params.pairing_id;
-    const pairing = await db.fetch(
-      'SELECT r.tournament_id FROM pairings p JOIN rounds r ON p.round_id = r.id WHERE p.id = ?',
-      [pId]
-    );
-    if (pairing) tournamentId = pairing.tournament_id;
-  }
-
-  // Resolve tournament_id from round_id if present
-  if (!tournamentId && (req.body.round_id || req.params.round_id)) {
-    const rId = req.body.round_id || req.params.round_id;
-    const round = await db.fetch('SELECT tournament_id FROM rounds WHERE id = ?', [rId]);
-    if (round) tournamentId = round.tournament_id;
-  }
-
-  if (!tournamentId) {
-    return res.status(400).json({ error: 'tournament_id is required' });
-  }
-
-  const canManage = await canManageTournament(req.user.id, tournamentId);
-  if (!canManage) {
-    return res.status(403).json({ error: 'Forbidden: You are not assigned to manage this tournament' });
-  }
-
-  next();
 }
 
 module.exports = {

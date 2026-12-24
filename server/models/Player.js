@@ -32,6 +32,14 @@ class Player {
     return await this.findById(id);
   }
 
+  static async countPairings(id) {
+    const row = await db.fetch(
+      'SELECT COUNT(*) as cnt FROM pairings WHERE white_id = ? OR black_id = ? OR bye_for_id = ?',
+      [id, id, id]
+    );
+    return Number(row?.cnt || 0);
+  }
+
   static async delete(id) {
     return await db.query('DELETE FROM players WHERE id = ?', [id]);
   }

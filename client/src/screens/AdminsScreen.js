@@ -141,6 +141,7 @@ export default function AdminsScreen({ user }) {
     setFormError(null); setSaved(null);
     const username = form.username.trim();
     if (!username || !form.password) { setFormError('Enter a username and a password.'); return; }
+    if (form.password.length < 8) { setFormError('Use at least 8 characters for the password.'); return; }
     setSending(true);
     try {
       await AuthService.createAdmin({ username, password: form.password, is_super: form.super });
@@ -188,7 +189,7 @@ export default function AdminsScreen({ user }) {
         <View style={[styles.addbox, { backgroundColor: c.sf, borderColor: c.ink }]}>
           <H2 style={{ fontSize: 28, lineHeight: 31 }}>Add an account</H2>
           <Field label="Username" onBg value={form.username} onChangeText={(v) => { setForm((f) => ({ ...f, username: v })); setFormError(null); setSaved(null); }} autoCapitalize="none" autoCorrect={false} />
-          <Field label="Password" onBg value={form.password} onChangeText={(v) => setForm((f) => ({ ...f, password: v }))} secureTextEntry autoCapitalize="none" autoComplete="password-new" textContentType="newPassword" />
+          <Field label="Password" hint="At least 8 characters." onBg value={form.password} onChangeText={(v) => setForm((f) => ({ ...f, password: v }))} secureTextEntry autoCapitalize="none" autoComplete="password-new" textContentType="newPassword" />
           <Toggle
             on={form.super}
             onPress={() => setForm((f) => ({ ...f, super: !f.super }))}

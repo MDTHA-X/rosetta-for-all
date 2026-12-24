@@ -2,7 +2,25 @@
 const newman = require('newman');
 const path = require('path');
 const http = require('http');
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+const db = require('../config/db');
 const { startServer } = require('../server');
+
+// The suite logs in as a super admin made just for this run, with a random password,
+// so no fixed credentials live in the repository. It is deleted when the run ends.
+const TEST_ADMIN = 'newman_runner';
+async function createTestAdmin() {
+  const password = crypto.randomBytes(18).toString('base64url');
+  const hash = await bcrypt.hash(password, 10);
+  await db.query('DELETE FROM admins WHERE username = ?', [TEST_ADMIN]);
+  await db.query('INSERT INTO admins (username, password_hash, is_super, created_at) VALUES (?, ?, 1, ?)', [
+    TEST_ADMIN,
+    hash,
+    Math.floor(Date.now() / 1000),
+  ]);
+  return { username: TEST_ADMIN, password };
+}
 
 async function testRateLimiting(baseUrl) {
   console.log('\n--- Testing Authentication Rate Limiting (10 req/3 min) ---');
@@ -51,6 +69,7 @@ async function testRateLimiting(baseUrl) {
 async function main() {
   console.log('[Runner] Booting server for Newman test suite...');
   const server = await startServer();
+  const admin = await createTestAdmin();
   const PORT = process.env.PORT || 5001;
   const baseUrl = `http://127.0.0.1:${PORT}/api`;
 
@@ -61,6 +80,11 @@ async function main() {
   const baseVar = env.values.find((v) => v.key === 'baseUrl');
   if (baseVar) {
     baseVar.value = baseUrl;
+  }
+  for (const [key, value] of [['adminUsername', admin.username], ['adminPassword', admin.password]]) {
+    const v = env.values.find((x) => x.key === key);
+    if (v) v.value = value;
+    else env.values.push({ key, value, enabled: true });
   }
 
   newman.run(
@@ -93,6 +117,7 @@ async function main() {
         }
       }
 
+      await db.query('DELETE FROM admins WHERE username = ?', [TEST_ADMIN]).catch(() => {});
       server.close(() => {
         console.log('[Runner] Test server stopped.');
         process.exit(exitCode);

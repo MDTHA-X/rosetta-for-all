@@ -113,7 +113,7 @@ docker-compose up --build
 ```bash
 cd server
 npm install
-node scripts/initDb.js   # Initializes database & default seeds
+node scripts/initDb.js   # Creates the tables and the first super admin
 npm start                # Starts server on http://localhost:5001
 ```
 
@@ -125,12 +125,36 @@ npm run test:newman
 
 ---
 
-## 🔑 Default Credentials
+## 🔑 First Admin Account
 
-| Role | Username | Password | Privileges |
-|---|---|---|---|
-| **Super Admin** | `mdtha` | `mdtha` | Full system access, tournament creation, admin delegations |
-| **Admin** | `admin` | `admin` | Standard administrative arbiter access |
+No default accounts ship with the app. On its first start, when the database has no admins, the server creates one super admin:
+
+- The username is `ADMIN_USERNAME` (default `admin`).
+- The password is `ADMIN_PASSWORD`. If that is not set, a random password is generated and printed **once** in the server log.
+
+Log in with it, then add arbiters from **Account → Admins and arbiters**. Passwords need at least 8 characters.
+
+If an older database still has the old `admin`/`admin` or `mdtha`/`mdtha` accounts, the server prints a warning on start. Change those passwords.
+
+### Environment variables
+
+| Variable | Needed | What it does |
+|---|---|---|
+| `JWT_SECRET` | In production | Signs login tokens. The server refuses to start in production without it. In development a random secret is used, so logins end on restart. |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | First start | The first super admin (see above). |
+| `CLIENT_URL` | When the web client runs on another origin | Origins allowed by CORS, comma-separated. `http://localhost:3000` and the Expo ports are always allowed. |
+| `TRUST_PROXY` | Behind a reverse proxy | Set to the number of proxy hops (usually `1`). Without it `X-Forwarded-For` is ignored, so it can't be used to dodge the login rate limit. |
+
+For Docker, put `JWT_SECRET` (and optionally the admin variables) in a `.env` file next to `docker-compose.yml`.
+
+### Tournament rules the API enforces
+
+- Rounds are paired one at a time: round N+1 can only be paired after round N is completed.
+- A round can be completed only when every board has a result.
+- Results in a completed round are locked. Reopen the round to change them.
+- Only the latest round can be reopened or undone.
+- A player who has already been paired can't be deleted, because it would change other players' points. Set them to sitting out instead.
+- Arbiters can only change tournaments they are assigned to. Super admins can change any tournament.
 
 ---
 

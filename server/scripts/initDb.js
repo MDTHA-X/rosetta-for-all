@@ -1,5 +1,6 @@
 // server/scripts/initDb.js
 require('dotenv').config();
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 
@@ -105,36 +106,45 @@ async function runInit() {
   }
   console.log('[InitDB] Tables created or verified.');
 
-  // Seed default admin accounts
-  const mdthaHash = await bcrypt.hash('mdtha', 10);
-  const adminHash = await bcrypt.hash('admin', 10);
   const now = Math.floor(Date.now() / 1000);
 
-  const existingMdtha = await db.fetch('SELECT id FROM admins WHERE username = ?', ['mdtha']);
-  if (!existingMdtha) {
+  // First run only: create one super admin. Its name and password come from ADMIN_USERNAME and
+  // ADMIN_PASSWORD; without a password a random one is made and printed once. There are no
+  // built-in accounts, because a known username and password would let anyone in.
+  const adminCount = await db.fetch('SELECT COUNT(*) as cnt FROM admins');
+  if (adminCount && Number(adminCount.cnt) === 0) {
+    const username = (process.env.ADMIN_USERNAME || 'admin').trim();
+    const given = process.env.ADMIN_PASSWORD;
+    const password = given || crypto.randomBytes(12).toString('base64url');
     await db.query(
       'INSERT INTO admins (username, password_hash, is_super, created_at) VALUES (?, ?, 1, ?)',
-      ['mdtha', mdthaHash, now]
+      [username, await bcrypt.hash(password, 10), now]
     );
-    console.log('[InitDB] Seeded super admin account: "mdtha"');
+    if (given) {
+      console.log(`[InitDB] Created super admin "${username}" with the password from ADMIN_PASSWORD.`);
+    } else {
+      console.log('[InitDB] =====================================================');
+      console.log(`[InitDB] Created super admin "${username}" with password: ${password}`);
+      console.log('[InitDB] It is shown only this once. Log in and change it.');
+      console.log('[InitDB] =====================================================');
+    }
   }
 
-  const existingAdmin = await db.fetch('SELECT id FROM admins WHERE username = ?', ['admin']);
-  if (!existingAdmin) {
-    await db.query(
-      'INSERT INTO admins (username, password_hash, is_super, created_at) VALUES (?, ?, 1, ?)',
-      ['admin', adminHash, now]
-    );
-    console.log('[InitDB] Seeded admin account: "admin"');
+  // Older installs were seeded with admin/admin and mdtha/mdtha. Say so loudly until they change.
+  for (const name of ['admin', 'mdtha']) {
+    const row = await db.fetch('SELECT password_hash FROM admins WHERE username = ?', [name]);
+    if (row && (await bcrypt.compare(name, row.password_hash))) {
+      console.warn(`[InitDB] WARNING: the account "${name}" still has its default password. Change it or delete the account.`);
+    }
   }
 
   // Create sample tournament if none exists
   const count = await db.fetch('SELECT COUNT(*) as cnt FROM tournaments');
   if (count && count.cnt === 0) {
-    const admin = await db.fetch('SELECT id FROM admins WHERE username = ?', ['mdtha']);
+    const admin = await db.fetch('SELECT id FROM admins WHERE is_super = 1 ORDER BY id ASC');
     const tResult = await db.query(
       `INSERT INTO tournaments (slug, name, type, time_control, rounds_count, default_rating, status, admin_id, created_at) 
-       VALUES ('rosetta-open', 'Rosetta Open Championship', 'standard', '15+10', 5, 1200, 'active', ?, ?)`,
+       VALUES ('rosetta-open', 'Rosetta Open Championship', 'open', '15+10', 5, 1200, 'active', ?, ?)`,
       [admin?.id || null, now]
     );
     const tournamentId = tResult.insertId || 1;

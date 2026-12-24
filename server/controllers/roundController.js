@@ -58,6 +58,15 @@ class RoundController {
         return res.status(400).json({ error: 'At least 2 active players are required to pair a round' });
       }
 
+      if (tournament.status === 'completed') {
+        return res.status(400).json({ error: 'This tournament is marked completed. Set it back to active to pair more rounds.' });
+      }
+
+      const last = await Round.findLatest(tournament_id);
+      if (last && last.status !== 'completed') {
+        return res.status(400).json({ error: `Complete round ${last.number} before pairing round ${last.number + 1}.` });
+      }
+
       const games = await Pairing.getGamesForTournament(tournament_id);
       const maxNum = await Round.getMaxRoundNumber(tournament_id);
       const nextNumber = maxNum + 1;
@@ -104,6 +113,14 @@ class RoundController {
         return res.status(404).json({ error: 'Round not found' });
       }
 
+      const pairings = await Pairing.findByRound(round_id);
+      const missing = pairings.filter((p) => !Number(p.is_bye) && !p.result).map((p) => p.board);
+      if (missing.length) {
+        return res.status(400).json({
+          error: `Board${missing.length > 1 ? 's' : ''} ${missing.join(', ')} still ${missing.length > 1 ? 'have' : 'has'} no result.`,
+        });
+      }
+
       await Round.updateStatus(round_id, 'completed');
       return res.json({ success: true });
     } catch (err) {
@@ -123,6 +140,11 @@ class RoundController {
       const round = await Round.findById(round_id);
       if (!round) {
         return res.status(404).json({ error: 'Round not found' });
+      }
+
+      const latest = await Round.findLatest(round.tournament_id);
+      if (!latest || Number(latest.id) !== Number(round.id)) {
+        return res.status(400).json({ error: 'Only the latest round can be deleted.' });
       }
 
       await Pairing.deleteByRound(round_id);
@@ -145,6 +167,11 @@ class RoundController {
       const round = await Round.findById(round_id);
       if (!round) {
         return res.status(404).json({ error: 'Round not found' });
+      }
+
+      const latest = await Round.findLatest(round.tournament_id);
+      if (!latest || Number(latest.id) !== Number(round.id)) {
+        return res.status(400).json({ error: 'Only the latest round can be reopened.' });
       }
 
       await Round.updateStatus(round_id, 'draft');
@@ -173,6 +200,13 @@ class RoundController {
       const pairing = await Pairing.findWithTournament(pairing_id);
       if (!pairing) {
         return res.status(404).json({ error: 'Pairing not found' });
+      }
+
+      if (Number(pairing.is_bye)) {
+        return res.status(400).json({ error: 'A bye has no result to enter.' });
+      }
+      if (pairing.round_status === 'completed') {
+        return res.status(400).json({ error: `Round ${pairing.round_number} is complete. Reopen it to change results.` });
       }
 
       await Pairing.updateResult(pairing_id, result);

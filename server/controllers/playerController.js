@@ -1,6 +1,17 @@
 // server/controllers/playerController.js
 const Player = require('../models/Player');
 
+// Returns an error message, or null when the fields are fine.
+function checkFields({ name, rating }) {
+  if (typeof name !== 'string' || !name.trim()) return 'Name is required';
+  if (name.trim().length > 100) return 'Name is too long (100 characters at most)';
+  if (rating !== undefined && rating !== null && rating !== '') {
+    const r = Number(rating);
+    if (!Number.isInteger(r) || r < 0 || r > 3500) return 'Rating has to be a whole number from 0 to 3500';
+  }
+  return null;
+}
+
 class PlayerController {
   static async getByTournament(req, res) {
     const tournamentId = req.params.tournament_id || req.query.tournament_id;
@@ -24,6 +35,8 @@ class PlayerController {
     if (!tournament_id || !name) {
       return res.status(400).json({ error: 'tournament_id and name are required' });
     }
+    const invalid = checkFields({ name, rating });
+    if (invalid) return res.status(400).json({ error: invalid });
 
     try {
       const created = await Player.create({
@@ -49,6 +62,8 @@ class PlayerController {
     if (!id || !name || rating === undefined || active === undefined) {
       return res.status(400).json({ error: 'id, name, rating, and active are required' });
     }
+    const invalid = checkFields({ name, rating });
+    if (invalid) return res.status(400).json({ error: invalid });
 
     try {
       const existing = await Player.findById(id);
@@ -62,7 +77,7 @@ class PlayerController {
         sex: (sex || '').trim(),
         batch: (batch || '').trim(),
         rating: parseInt(rating, 10),
-        active: Number(active),
+        active: Number(active) ? 1 : 0,
       });
 
       return res.json({ success: true, player: updated });
@@ -83,6 +98,15 @@ class PlayerController {
       const existing = await Player.findById(id);
       if (!existing) {
         return res.status(404).json({ error: 'Player not found' });
+      }
+
+      // Deleting someone who has played would quietly take points away from their opponents,
+      // because their games drop out of the standings with them.
+      const games = await Player.countPairings(id);
+      if (games > 0) {
+        return res.status(400).json({
+          error: `${existing.name} has already been paired, so removing them would change other players' points. Set them to sitting out instead.`,
+        });
       }
 
       await Player.delete(id);
