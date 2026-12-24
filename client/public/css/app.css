@@ -436,7 +436,7 @@ abbr[title] { text-decoration: none; }
 .adm-cols h2 { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
 .adm-list { flex: 999 1 560px; }
 .adm-list h2 { margin-bottom: 14px; }
-.ad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 10px 24px; align-items: start; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.ad { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 150px; gap: 10px 24px; align-items: start; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .ad-name { font-size: 20px; font-weight: 750; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .ad-meta { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .role { padding: 2px 9px; border: 1.5px solid var(--ink); font-size: 14px; font-weight: 650; }
@@ -446,7 +446,10 @@ abbr[title] { text-decoration: none; }
 .chip button { width: 44px; height: 42px; margin-left: 6px; display: grid; place-items: center; background: transparent; border: 0; padding: 0; }
 .chip button:hover { background: var(--line); }
 .give { height: 44px; padding: 0 10px; background: transparent; border: 1.5px solid var(--ink); border-radius: 0; font-weight: 600; }
-.ad-do { display: flex; flex-direction: column; gap: 8px; }
+.ad-do { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; text-align: right; }
+.ad-do .btn { width: 100%; }
+.ad-do .ghost { margin-right: -12px; }
+.ad-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
 .addbox { flex: 1 1 340px; background: var(--sf); border: 2px solid var(--ink); padding: 28px; display: flex; flex-direction: column; gap: 20px; }
 
 /* ---------- Narrow screens ---------- */
@@ -464,6 +467,9 @@ abbr[title] { text-decoration: none; }
   .tr { grid-template-columns: minmax(0, 1fr) auto auto; }
   .tr .o { display: none; }
   .ad { grid-template-columns: minmax(0, 1fr); }
+  .ad-do { align-items: flex-start; text-align: left; }
+  .ad-do .ghost { margin: 0 0 0 -12px; }
+  .ad-do .btn { width: auto; }
 }
 @media (max-width: 700px) {
   .pt td, .pt th { padding-inline: 8px; }
