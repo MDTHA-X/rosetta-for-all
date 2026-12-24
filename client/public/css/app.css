@@ -339,6 +339,8 @@ abbr[title] { text-decoration: none; }
 .rsq.w { background: var(--wq); color: var(--wi); }
 .rsq.b { background: var(--bq); color: var(--bi); }
 .rsq.y { background: transparent; color: var(--ink); border-color: var(--line); }
+.pc-games { flex: 999 1 560px; }
+.pc-stats { flex: 1 1 360px; }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; }
 .stats > div { padding: 16px 0; border-top: 2px solid var(--ink); }
 .stats .v { font-size: 40px; line-height: 1; font-weight: 750; font-stretch: 75%; }
