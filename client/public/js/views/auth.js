@@ -117,6 +117,7 @@ function renderPassword(m, ctx) {
         <div class="field"><label for="c-new">New password</label><input id="c-new" class="input" type="password" name="new" value="${s.b || ''}" data-in="b" autocomplete="new-password"></div>
         <div class="field"><label for="c-again">New password again</label><input id="c-again" class="input" type="password" name="again" value="${s.c || ''}" data-in="c" autocomplete="new-password" aria-describedby="c-hint"><p class="hint" id="c-hint" aria-live="polite">${match}</p></div>
         <div class="actions"><button type="submit" class="btn btn-red"${s.sending ? raw(' disabled') : ''}>${s.sending ? 'Saving…' : 'Save password'}</button><a class="btn btn-line" href="#/">Cancel</a></div>
+        ${ctx.user.is_super ? h`<a class="linkbtn phone-only" href="#/admins">Admins and arbiters</a>` : ''}
         <button type="button" class="linkbtn phone-only" data-act="logout">Log out of ${ctx.user.username}</button>
       </form>
     </div>
