@@ -41,7 +41,7 @@ export default function LoginScreen({ onLoginSuccess }) {
   }, [left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const login = async () => {
-    if (!username.trim() || !password) { setError('Enter both your username and password.'); return; }
+    if (!username.trim() || !password) { setError('Enter your username (or email) and your password.'); return; }
     if (readWait()) return;
     setError(null);
     setSending(true);
@@ -53,7 +53,7 @@ export default function LoginScreen({ onLoginSuccess }) {
       setSending(false);
       setPassword('');
       if (e.status === 429) { setWait(e.retryAfter); setLeft(readWait()); }
-      else setError(e.status === 401 ? 'That username and password don’t match.' : e.message);
+      else setError(e.status === 401 ? 'That username or email and password don’t match.' : e.message);
     }
   };
 
@@ -87,7 +87,7 @@ export default function LoginScreen({ onLoginSuccess }) {
           )}
 
           <Field
-            label="Username"
+            label="Username or email"
             value={username}
             onChangeText={setUsername}
             autoCapitalize="none"
@@ -113,7 +113,10 @@ export default function LoginScreen({ onLoginSuccess }) {
             )}
           />
           <Btn kind="red" title={sending ? 'Logging in…' : 'Log in'} onPress={login} disabled={!!left || sending} full style={{ minHeight: 54 }} />
-          <LinkBtn title="Back to tournaments" onPress={nav.back} />
+          <View style={{ gap: 4 }}>
+            <LinkBtn title="No account yet? Create one" onPress={() => nav.replace({ name: 'register' })} />
+            <LinkBtn title="Back to tournaments" onPress={nav.back} />
+          </View>
         </View>
         <Piece kind="king" height={240} />
       </ScrollView>

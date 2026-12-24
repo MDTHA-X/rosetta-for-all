@@ -36,19 +36,23 @@ rosetta-for-all/
 │   ├── models/                  # MVC Data Models (Admin, Tournament, Player, Round, Pairing)
 │   ├── controllers/             # MVC Controllers (auth, admin, tournament, player, round)
 │   ├── routes/                  # Express REST Routes
-│   ├── middleware/              # Auth Middleware & Authentication Rate Limiter (10 req / 3 min)
+│   ├── middleware/              # Auth (JWT, roles), rate limiters, input sanitising
+│   ├── utils/                   # Account field validation
 │   ├── services/                # Dutch Swiss Pairing Engine & FIDE Scoring Engine (Buchholz, SB, TPR)
-│   ├── scripts/                 # Database Initializer & Newman Runner
+│   ├── scripts/                 # DB init, Newman runner, security tests, certificate maker
 │   ├── schema.sql               # MySQL Database Schema
 │   ├── package.json             # Server Dependencies
 │   └── Dockerfile               # Server Container Configuration
 │
 ├── postman/                     # Automated Newman Testing Suite
-│   ├── rosetta_collection.json  # Comprehensive 21-Endpoint Test Collection
+│   ├── rosetta_collection.json  # 48 requests in 8 folders: auth, sign-up, tokens, CRUD, rounds, roles
 │   └── rosetta_environment.json # Postman Environment Configuration
 │
+├── loadtest/                    # JMeter load test plan, runner and result summariser
+├── docs/                        # API, auth, security, load test, deployment and command guides
+│
 ├── .github/workflows/           # CI/CD Pipeline
-│   └── ci.yml                   # Automated Testing & Docker Build Pipeline
+│   └── ci.yml                   # Tests, security tests, JMeter, Docker Compose smoke test, deploy
 │
 ├── docker-compose.yml           # Full-Stack Orchestration (MySQL + Server + Client)
 └── README.md
@@ -69,9 +73,11 @@ rosetta-for-all/
 - **MySQL 8.0** relational database with connection pooling, transaction safety, and foreign key cascades.
 - Smart dual-driver abstraction (`server/config/db.js`) supporting automated SQLite fallback for local test runs without external daemons.
 
-### 3. Authentication & Strict Rate Limiting
-- **JWT-based Authentication** with bcrypt password hashing.
-- **Rate Limiting:** Enforces **10 requests per 3 minutes** on authentication endpoints (`/api/auth/login`), preventing credential brute-forcing.
+### 3. Authentication, Roles & Security
+- **Sign-up and login:** `POST /api/auth/register` (name, email, password) and login with a username or email. Passwords are hashed with bcrypt; login returns a JWT.
+- **Roles:** super admins manage everything; arbiters manage only the tournaments a super admin gives them. New sign-ups are arbiters with no tournaments.
+- **Rate Limiting:** **10 logins per 3 minutes** and 20 sign-ups per hour per IP address.
+- **HTTPS** with an HTTP → HTTPS redirect, **Helmet** security headers, input sanitising against SQL, object and prototype-pollution injection, and a **CORS allowlist**. Details in [docs/SECURITY.md](docs/SECURITY.md).
 
 ### 4. Swiss Pairing Engine & FIDE Tiebreaks
 - **Dutch Swiss Algorithm:** Balances White/Black color allocations, respects color streaks, prevents repeat pairings, and handles odd-player byes.
@@ -98,7 +104,7 @@ rosetta-for-all/
 Run the entire application (MySQL 8.0 + Server on `:5001` + Client on `:3000`) with one command:
 
 ```bash
-docker-compose up --build
+JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
 ```
 
 - **Client Application:** `http://localhost:3000`
@@ -117,11 +123,37 @@ node scripts/initDb.js   # Creates the tables and the first super admin
 npm start                # Starts server on http://localhost:5001
 ```
 
-#### 2. Run the Newman Automated Test Suite
+#### 2. Run the tests
 ```bash
-npm run test:newman
+npm run test:newman     # Postman collection (48 requests, 88 assertions) + the login rate limit
+npm run test:security   # 54 checks: HTTPS, Helmet headers, CORS, tokens, roles, sign-up, injection
 ```
-*Executes all 21 API endpoints and verifies the 10 req/3 min authentication rate limiter.*
+
+#### 3. Load test (JMeter)
+```bash
+JMETER=/path/to/jmeter TOURNAMENT=1 ./loadtest/run.sh   # 10, 50 and 100 users, 60 s each
+```
+Results and how to read them: [docs/LOAD_TEST.md](docs/LOAD_TEST.md).
+
+#### 4. HTTPS locally
+```bash
+npm run certs
+SSL_KEY_FILE=certs/key.pem SSL_CERT_FILE=certs/cert.pem npm start   # https://localhost:5443
+```
+
+---
+
+## 📚 Documentation
+
+| Guide | What's in it |
+|---|---|
+| [docs/API.md](docs/API.md) | Every endpoint with sample requests and responses |
+| [docs/AUTH.md](docs/AUTH.md) | Sign-up, login, tokens, roles and who can call what |
+| [docs/SECURITY.md](docs/SECURITY.md) | Each security measure and how it is tested ([latest results](docs/security-test-results.md)) |
+| [docs/LOAD_TEST.md](docs/LOAD_TEST.md) | JMeter plan, how to run it, and measured results |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Linux server, Docker, nginx with Let's Encrypt, automatic deploys |
+| [docs/COMMANDS.md](docs/COMMANDS.md) | Git, GitHub and Linux commands used in this project |
+| [docs/LABS.md](docs/LABS.md) | Where each lab task is done in the repository |
 
 ---
 
@@ -132,7 +164,7 @@ No default accounts ship with the app. On its first start, when the database has
 - The username is `ADMIN_USERNAME` (default `admin`).
 - The password is `ADMIN_PASSWORD`. If that is not set, a random password is generated and printed **once** in the server log.
 
-Log in with it, then add arbiters from **Account → Admins and arbiters**. Passwords need at least 8 characters.
+Log in with it, then add arbiters from **Account → Admins and arbiters**. Arbiters can also sign up themselves from the login page; a super admin then gives them a tournament. Passwords need at least 8 characters.
 
 If an older database still has the old `admin`/`admin` or `mdtha`/`mdtha` accounts, the server prints a warning on start. Change those passwords.
 
@@ -144,6 +176,9 @@ If an older database still has the old `admin`/`admin` or `mdtha`/`mdtha` accoun
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | First start | The first super admin (see above). |
 | `CLIENT_URL` | When the web client runs on another origin | Origins allowed by CORS, comma-separated. `http://localhost:3000` and the Expo ports are always allowed. |
 | `TRUST_PROXY` | Behind a reverse proxy | Set to the number of proxy hops (usually `1`). Without it `X-Forwarded-For` is ignored, so it can't be used to dodge the login rate limit. |
+| `FORCE_HTTPS` | Behind a TLS proxy | `1` redirects requests that didn't come over HTTPS. |
+| `SSL_KEY_FILE`, `SSL_CERT_FILE`, `HTTPS_PORT` | To serve HTTPS directly | The API listens on `HTTPS_PORT` (5443) and plain `PORT` redirects to it. |
+| `ALLOW_REGISTRATION` | Optional | `0` closes sign-up. |
 
 For Docker, put `JWT_SECRET` (and optionally the admin variables) in a `.env` file next to `docker-compose.yml`.
 

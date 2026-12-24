@@ -20,6 +20,7 @@ function AdminRow({ a, me, tournaments, asking, rowError, onAsk, onKeep, onDelet
     <View style={[styles.ad, { borderBottomColor: c.line }]}>
       <View>
         <Txt style={styles.name}>{a.username}</Txt>
+        {a.name || a.email ? <Txt mute>{[a.name, a.email].filter(Boolean).join(' · ')}</Txt> : null}
         <View style={styles.meta}>
           <View style={[styles.role, { borderColor: c.ink }, isSuper(a) && { backgroundColor: c.ink }]}>
             <Txt style={{ fontFamily: Fonts.semibold, fontSize: 14, color: isSuper(a) ? c.bg : c.ink }}>{isSuper(a) ? 'Super admin' : 'Arbiter'}</Txt>

@@ -20,6 +20,7 @@ function row(a, m, ctx) {
   return h`<li class="ad">
     <div>
       <div class="ad-name">${a.username}</div>
+      ${a.name || a.email ? h`<div class="mute" style="overflow-wrap:anywhere">${[a.name, a.email].filter(Boolean).join(' · ')}</div>` : ''}
       <div class="ad-meta"><span class="role${isSuper(a) ? ' super' : ''}">${isSuper(a) ? 'Super admin' : 'Arbiter'}</span>${a.created_at ? h`<span class="mute">since ${fmtDate(a.created_at)}</span>` : ''}</div>
     </div>
     <div class="ad-ts">
