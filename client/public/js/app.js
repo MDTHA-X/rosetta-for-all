@@ -24,7 +24,7 @@ export const ctx = {
 function parse(hash) {
   const p = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (!p.length) return { view: 'main' };
-  if (['login', 'password', 'admins', 'new'].includes(p[0])) return { view: p[0] === 'new' ? 'tform' : p[0] };
+  if (['login', 'register', 'password', 'admins', 'new'].includes(p[0])) return { view: p[0] === 'new' ? 'tform' : p[0] };
   if (p[0] === 't' && /^\d+$/.test(p[1] || '')) {
     const id = Number(p[1]);
     const tab = p[2] || 'pairings';

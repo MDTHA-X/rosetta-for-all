@@ -99,7 +99,7 @@ class TournamentController {
       return res.status(201).json(created);
     } catch (err) {
       console.error('[TournamentController.create]', err);
-      return res.status(400).json({ error: 'Failed to create tournament: ' + err.message });
+      return res.status(400).json({ error: 'Failed to create tournament' });
     }
   }
 

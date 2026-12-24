@@ -7,7 +7,10 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "init-db": "node scripts/initDb.js",
-    "test:newman": "node scripts/runNewman.js"
+    "test:newman": "node scripts/runNewman.js",
+    "certs": "node scripts/makeCert.js",
+    "test:security": "node scripts/securityTest.js",
+    "test:all": "npm run test:newman && npm run test:security"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -15,6 +18,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
+    "helmet": "^8.3.1",
     "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.12.0",
     "sqlite3": "^5.1.7"
@@ -27,4 +31,3 @@
     "node": ">=18.0.0"
   }
 }
-

@@ -9,6 +9,7 @@ import TournamentsScreen from './src/screens/TournamentsScreen';
 import TournamentDetailScreen from './src/screens/TournamentDetailScreen';
 import PlayerScreen from './src/screens/PlayerScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
 import ChangePasswordScreen from './src/screens/ChangePasswordScreen';
 import AdminsScreen from './src/screens/AdminsScreen';
 import NewTournamentScreen from './src/screens/NewTournamentScreen';
@@ -92,6 +93,9 @@ export default function App() {
         />
       );
       break;
+    case 'register':
+      screen = <RegisterScreen {...props} onLoggedIn={(u) => setUser({ id: u.id, username: u.username, is_super: !!u.is_super })} />;
+      break;
     case 'password': screen = <ChangePasswordScreen {...props} onLogout={logout} />; break;
     case 'admins': screen = <AdminsScreen {...props} />; break;
     case 'tform': screen = <NewTournamentScreen key={key} {...props} />; break;
@@ -99,7 +103,7 @@ export default function App() {
   }
 
   // Login and change password are full-screen splits with their own header line.
-  const bare = route.name === 'login';
+  const bare = route.name === 'login' || route.name === 'register';
   const navValue = useMemo(() => ({ ...nav, route, stack }), [nav, route, stack]);
 
   return (

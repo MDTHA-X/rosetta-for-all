@@ -6,7 +6,10 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS admins (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username VARCHAR(255) NOT NULL UNIQUE,
+  name VARCHAR(100) NULL,
+  email VARCHAR(254) NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  -- Role: 1 = super admin, 0 = arbiter (a user who manages only the tournaments given to them)
   is_super INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );

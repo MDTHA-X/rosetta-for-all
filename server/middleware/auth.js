@@ -18,48 +18,55 @@ function resolveSecret() {
 const JWT_SECRET = resolveSecret();
 
 function generateToken(payload) {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, JWT_SECRET, { algorithm: 'HS256', expiresIn: '7d' });
 }
 
 async function verifyToken(req, res, next) {
   const authHeader = req.headers['authorization'] || req.headers['x-access-token'];
-  if (!authHeader) {
-    req.user = null;
-    return next();
-  }
+  req.user = null;
+  req.authError = null;
+  if (!authHeader) return next();
 
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : authHeader;
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : authHeader.trim();
 
+  // A bad token doesn't stop public pages from loading: req.user stays empty, and the routes that
+  // need a login answer 401 with the reason below.
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     // Refresh user's is_super status from DB
-    const admin = await db.fetch('SELECT id, username, is_super FROM admins WHERE id = ?', [decoded.id]);
+    const admin = await db.fetch('SELECT id, username, name, email, is_super FROM admins WHERE id = ?', [decoded.id]);
     if (admin) {
+      // Role is read fresh from the database on every request, so a demoted admin loses access at once.
+      const isSuper = Number(admin.is_super) === 1;
       req.user = {
         id: admin.id,
         username: admin.username,
-        is_super: Number(admin.is_super) === 1,
+        name: admin.name || null,
+        email: admin.email || null,
+        is_super: isSuper,
+        role: isSuper ? 'super_admin' : 'arbiter',
       };
     } else {
-      req.user = null;
+      req.authError = 'This account no longer exists';
     }
   } catch (err) {
-    req.user = null;
+    req.authError = err.name === 'TokenExpiredError' ? 'Your login has expired. Log in again.' : 'Invalid token';
   }
   next();
 }
 
+// 401 for a request with no usable login, saying whether the token was missing or bad.
+function unauthorized(req, res) {
+  return res.status(401).json({ error: req.authError ? `Unauthorized: ${req.authError}` : 'Unauthorized: Authentication required' });
+}
+
 function requireLogin(req, res, next) {
-  if (!req.user || !req.user.id) {
-    return res.status(401).json({ error: 'Unauthorized: Authentication required' });
-  }
+  if (!req.user || !req.user.id) return unauthorized(req, res);
   next();
 }
 
 function requireSuperAdmin(req, res, next) {
-  if (!req.user || !req.user.id) {
-    return res.status(401).json({ error: 'Unauthorized: Authentication required' });
-  }
+  if (!req.user || !req.user.id) return unauthorized(req, res);
   if (!req.user.is_super) {
     return res.status(403).json({ error: 'Forbidden: Super Admin access required' });
   }
@@ -122,9 +129,7 @@ async function resourceTournaments(req) {
 }
 
 async function requireTournamentAdmin(req, res, next) {
-  if (!req.user || !req.user.id) {
-    return res.status(401).json({ error: 'Unauthorized: Authentication required' });
-  }
+  if (!req.user || !req.user.id) return unauthorized(req, res);
 
   try {
     const claimed = req.params.tournament_id || req.body.tournament_id || req.query.tournament_id;

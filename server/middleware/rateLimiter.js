@@ -16,7 +16,23 @@ const authRateLimiter = rateLimit({
   },
 });
 
+// Sign-up: 20 accounts per hour from one address, to slow down scripted sign-ups.
+const registerRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res, next, options) => {
+    res.status(options.statusCode).json({
+      error: 'Too many requests',
+      message: 'Too many sign-ups from this address. Try again in an hour.',
+      retryAfterSeconds: Math.ceil(options.windowMs / 1000),
+    });
+  },
+});
+
 module.exports = {
   authRateLimiter,
+  registerRateLimiter,
 };
 

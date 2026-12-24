@@ -34,6 +34,7 @@ const q = (o) => '?' + Object.entries(o).filter(([, v]) => v !== undefined && v 
 
 export const Auth = {
   login: (username, password) => request('/auth/login', { method: 'POST', body: { username, password } }),
+  register: (data) => request('/auth/register', { method: 'POST', body: data }),
   me: () => request('/auth/me'),
   logout: () => request('/auth/logout', { method: 'POST' }).catch(() => null),
   changePassword: (old_password, new_password, confirm_password) =>

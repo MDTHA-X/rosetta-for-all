@@ -91,12 +91,14 @@ async function main() {
     {
       collection: require(collectionPath),
       environment: env,
-      reporters: 'cli',
+      reporters: ['cli', 'junit'],
       reporter: {
         cli: {
           noBanner: true,
           noSummary: false,
         },
+        // JUnit XML for CI (uploaded as a build artifact); git-ignored.
+        junit: { export: path.resolve(__dirname, '../newman-results.xml') },
       },
     },
     async (err, summary) => {

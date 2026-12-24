@@ -1,5 +1,5 @@
-version: '3.8'
-
+# Local:  JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
+# Server: put the settings in a .env file next to this one (see docs/DEPLOYMENT.md).
 services:
   # MySQL Database Service
   mysql:
@@ -7,17 +7,19 @@ services:
     container_name: rosetta_mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       MYSQL_DATABASE: rosetta_for_all
       MYSQL_USER: rosetta_user
       MYSQL_PASSWORD: rosetta_password
+    # PUBLISH_IP=127.0.0.1 on a server keeps MySQL and the API off the public network
+    # (nginx in front reaches them on localhost).
     ports:
-      - "3306:3306"
+      - "${PUBLISH_IP:-0.0.0.0}:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./server/schema.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,7 +38,7 @@ services:
       DB_HOST: mysql
       DB_PORT: 3306
       DB_USER: root
-      DB_PASS: rootpassword
+      DB_PASS: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       DB_NAME: rosetta_for_all
       # Required: put a long random value in .env or the shell, e.g. JWT_SECRET=$(openssl rand -hex 32)
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to a long random value}
@@ -46,8 +48,12 @@ services:
       # ADMIN_PASSWORD a random password is printed once in the server log.
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Behind nginx: TRUST_PROXY=1 and FORCE_HTTPS=1 (docs/SECURITY.md).
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      FORCE_HTTPS: ${FORCE_HTTPS:-}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-1}
     ports:
-      - "5001:5001"
+      - "${PUBLISH_IP:-0.0.0.0}:5001:5001"
     depends_on:
       mysql:
         condition: service_healthy
@@ -61,9 +67,10 @@ services:
     restart: always
     environment:
       PORT: 80
-      REACT_APP_API_URL: http://localhost:5001/api
+      # Where browsers reach the API, e.g. https://chess.example.com/api on a server.
+      REACT_APP_API_URL: ${API_URL:-http://localhost:5001/api}
     ports:
-      - "3000:80"
+      - "${PUBLISH_IP:-0.0.0.0}:3000:80"
     depends_on:
       - server
 

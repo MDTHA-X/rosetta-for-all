@@ -5,7 +5,7 @@ import standings from './standings.js';
 import player from './player.js';
 import players from './players.js';
 import tform from './tform.js';
-import { login, password } from './auth.js';
+import { login, register, password } from './auth.js';
 import admins from './admins.js';
 
-export default { main, pairings, standings, player, players, tform, login, password, admins };
+export default { main, pairings, standings, player, players, tform, login, register, password, admins };

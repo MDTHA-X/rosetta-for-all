@@ -48,9 +48,10 @@ function renderLogin(m, ctx) {
         <div><h1>Arbiter login</h1><p class="intro">Pair rounds, enter results and manage your tournaments. Anyone can follow results without logging in.</p></div>
         ${left ? h`<div class="limit" role="alert"><span class="clock" id="login-clock">${clock(left)}</span><span><strong>Too many tries.</strong> Ten logins are allowed every 3 minutes. Wait for the clock, then try again.</span></div>` : ''}
         ${!left && s.error ? h`<p class="err" role="alert">${s.error}</p>` : ''}
-        <div class="field"><label for="l-user">Username</label><input id="l-user" class="input" name="username" value="${s.u || ''}" data-in="u" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="l-user">Username or email</label><input id="l-user" class="input" name="username" value="${s.u || ''}" data-in="u" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
         <div class="field"><label for="l-pass">Password</label><div class="pass"><input id="l-pass" name="password" type="${s.show ? 'text' : 'password'}" value="${s.p || ''}" data-in="p" autocomplete="current-password"><button type="button" data-act="show" aria-pressed="${String(!!s.show)}">${s.show ? 'Hide' : 'Show'}<span class="sr"> password</span></button></div></div>
         <button type="submit" class="btn btn-red"${left || s.sending ? raw(' disabled') : ''}>${s.sending ? 'Logging in…' : 'Log in'}</button>
+        <p class="intro">No account yet? <a href="#/register">Create one</a>.</p>
         <a class="back-link" href="#/">Back to tournaments</a>
       </form>
     </div>
@@ -81,7 +82,7 @@ export const login = {
       const s = ctx.state;
       s.u = form.username.value;
       s.p = form.password.value;
-      if (!s.u.trim() || !s.p) { s.error = 'Enter both your username and password.'; ctx.update(); return; }
+      if (!s.u.trim() || !s.p) { s.error = 'Enter your username (or email) and your password.'; ctx.update(); return; }
       if (waitLeft()) return;
       s.error = null;
       s.sending = true;
@@ -96,9 +97,100 @@ export const login = {
         s.p = '';
         s.sending = false;
         if (e.status === 429) setWait(e.retryAfter);
-        else s.error = e.status === 401 ? 'That username and password don’t match.' : e.message;
+        else s.error = e.status === 401 ? 'That username or email and password don’t match.' : e.message;
         ctx.update();
       }
+    },
+  },
+};
+
+// ---- Sign-up. A new account is an arbiter with no tournaments until a super admin gives it one. ----
+function renderRegister(m, ctx) {
+  const s = ctx.state;
+  const fe = s.fieldErrors || {};
+  const match = !s.c ? 'Type it once more.' : s.p === s.c ? 'The two passwords match.' : 'These don’t match yet.';
+  const field = (id, label, name, key, type, auto, hint) => h`<div class="field"><label for="${id}">${label}</label><input id="${id}" class="input" name="${name}" type="${type}" value="${s[key] || ''}" data-in="${key}" autocomplete="${auto}"${type === 'email' ? raw(' autocapitalize="none" spellcheck="false"') : ''}${fe[name] ? raw(' aria-invalid="true"') : ''} aria-describedby="${id}-hint">${fe[name] ? h`<p class="err" id="${id}-hint">${fe[name]}</p>` : h`<p class="hint" id="${id}-hint"${name === 'confirm' ? raw(' aria-live="polite"') : ''}>${hint}</p>`}</div>`;
+  if (s.done) {
+    return h`<main class="split">
+      <div class="art first">${ROOK}</div>
+      <div class="split-form">
+        <div class="split-top">${logo()}${themeButton()}</div>
+        <div class="form">
+          <div><h1>You’re in</h1><p class="intro">Your account ${ctx.user ? ctx.user.username : ''} is ready${s.loggedIn ? ' and you’re logged in' : ''}.</p></div>
+          <p class="notice" role="status">A super admin has to give you a tournament before you can pair rounds or enter results. Until then you can follow every tournament like anyone else.</p>
+          ${s.loggedIn ? h`<a class="btn btn-red" href="#/">Go to tournaments</a>` : h`<a class="btn btn-red" href="#/login">Log in</a>`}
+        </div>
+      </div>
+    </main>`;
+  }
+  return h`<main class="split">
+    <div class="art first">${ROOK}</div>
+    <div class="split-form">
+      <div class="split-top">${logo()}${themeButton()}</div>
+      <form class="form" data-submit="register" novalidate>
+        <div><h1>Create an account</h1><p class="intro">For arbiters. Once a super admin gives you a tournament, you can pair its rounds and enter results.</p></div>
+        ${s.error ? h`<p class="err" role="alert">${s.error}</p>` : ''}
+        ${field('r-name', 'Name', 'name', 'n', 'text', 'name', 'Shown to the super admins.')}
+        ${field('r-email', 'Email', 'email', 'e', 'email', 'email', 'You log in with this.')}
+        ${field('r-pass', 'Password', 'password', 'p', 'password', 'new-password', 'At least 8 characters.')}
+        ${field('r-again', 'Password again', 'confirm', 'c', 'password', 'new-password', match)}
+        <button type="submit" class="btn btn-red"${s.sending ? raw(' disabled') : ''}>${s.sending ? 'Creating…' : 'Create account'}</button>
+        <p class="intro">Already have an account? <a href="#/login">Log in</a>.</p>
+        <a class="back-link" href="#/">Back to tournaments</a>
+      </form>
+    </div>
+  </main>`;
+}
+
+export const register = {
+  guard: (ctx) => (ctx.user ? '#/' : null),
+  render: renderRegister,
+  title: () => 'Create an account',
+  inputs: {
+    n(el, ctx) { ctx.state.n = el.value; },
+    e(el, ctx) { ctx.state.e = el.value; },
+    p(el, ctx) { ctx.state.p = el.value; },
+    c(el, ctx) {
+      const s = ctx.state;
+      s.c = el.value;
+      const hint = document.getElementById('r-again-hint');
+      if (hint && hint.classList.contains('hint')) hint.textContent = !s.c ? 'Type it once more.' : s.p === s.c ? 'The two passwords match.' : 'These don’t match yet.';
+    },
+  },
+  actions: {
+    async register(form, ctx) {
+      const s = ctx.state;
+      s.n = form.name.value; s.e = form.email.value; s.p = form.password.value; s.c = form.confirm.value;
+      const fe = {};
+      if (!s.n.trim()) fe.name = 'Enter your name.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.e.trim())) fe.email = 'Enter an email address, like name@example.com.';
+      if (s.p.length < 8) fe.password = 'Use at least 8 characters.';
+      if (s.p !== s.c) fe.confirm = 'The two passwords don’t match.';
+      s.fieldErrors = fe;
+      s.error = Object.keys(fe).length ? 'Check the fields marked below.' : null;
+      if (s.error) { ctx.update(); return; }
+      s.sending = true;
+      ctx.update();
+      try {
+        await Auth.register({ name: s.n.trim(), email: s.e.trim(), password: s.p, confirm_password: s.c });
+      } catch (e) {
+        s.sending = false;
+        s.fieldErrors = (e.data && e.data.errors) || {};
+        if (e.status === 409 && !s.fieldErrors.email) s.fieldErrors.email = e.message;
+        s.error = e.status === 429 ? 'Too many sign-ups from this network. Try again in an hour.' : e.message;
+        ctx.update();
+        return;
+      }
+      // Log straight in. If the login limit is in the way, the account still exists: send them to log in.
+      let loggedIn = false;
+      try {
+        const data = await Auth.login(s.e.trim(), s.p);
+        token.set(data.token);
+        ctx.user = { id: data.user.id, username: data.user.username, is_super: !!data.user.is_super };
+        loggedIn = true;
+      } catch { /* shown as "Log in" below */ }
+      ctx.state = { done: true, loggedIn };
+      ctx.update();
     },
   },
 };

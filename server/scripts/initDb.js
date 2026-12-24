@@ -4,6 +4,25 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 
+// Databases made before sign-up existed have no name or email column on admins. Add them.
+async function addAdminProfileColumns(isMysql) {
+  const rows = isMysql
+    ? await db.fetchAll(
+        "SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'admins'"
+      )
+    : await db.fetchAll('PRAGMA table_info(admins)');
+  const have = new Set(rows.map((r) => String(r.name || r.COLUMN_NAME).toLowerCase()));
+  if (!have.has('name')) {
+    await db.query('ALTER TABLE admins ADD COLUMN name VARCHAR(100) NULL');
+    console.log('[InitDB] Added admins.name');
+  }
+  if (!have.has('email')) {
+    await db.query('ALTER TABLE admins ADD COLUMN email VARCHAR(254) NULL');
+    await db.query('CREATE UNIQUE INDEX admins_email_unique ON admins (email)');
+    console.log('[InitDB] Added admins.email');
+  }
+}
+
 async function runInit() {
   console.log('[InitDB] Starting database initialization...');
   await db.initDB();
@@ -25,6 +44,8 @@ async function runInit() {
     `CREATE TABLE IF NOT EXISTS admins (
       id ${autoInc} ${primaryKey},
       username VARCHAR(255) NOT NULL UNIQUE,
+      name VARCHAR(100) NULL,
+      email VARCHAR(254) NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
       is_super ${isMysql ? 'TINYINT(1)' : 'INTEGER'} NOT NULL DEFAULT 0,
       created_at ${isMysql ? 'INT' : 'INTEGER'} NOT NULL
@@ -104,6 +125,7 @@ async function runInit() {
   for (const statement of tableStatements) {
     await db.query(statement);
   }
+  await addAdminProfileColumns(isMysql);
   console.log('[InitDB] Tables created or verified.');
 
   const now = Math.floor(Date.now() / 1000);
