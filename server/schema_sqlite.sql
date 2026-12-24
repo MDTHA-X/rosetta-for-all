@@ -6,7 +6,10 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS admins (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username VARCHAR(255) NOT NULL UNIQUE,
+  name VARCHAR(100) NULL,
+  email VARCHAR(254) NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  -- Role: 1 = super admin, 0 = arbiter (a user who manages only the tournaments given to them)
   is_super INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
@@ -86,5 +89,5 @@ CREATE INDEX IF NOT EXISTS idx_players_tournament ON players(tournament_id);
 CREATE INDEX IF NOT EXISTS idx_rounds_tournament ON rounds(tournament_id);
 CREATE INDEX IF NOT EXISTS idx_pairings_round ON pairings(round_id);
 
-INSERT OR IGNORE INTO admins (username, password_hash, is_super, created_at) VALUES 
-('mdtha', '$2y$12$eOAu3EcIDLvKR5CZE.h.wuq4dTlfl5cl2OhQdie12Yajrlu4Xeph6', 1, strftime('%s', 'now'));
+-- No accounts are seeded here: the server creates the first super admin on its first start
+-- (see ADMIN_USERNAME and ADMIN_PASSWORD in the README).

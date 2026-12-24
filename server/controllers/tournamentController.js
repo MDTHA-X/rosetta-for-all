@@ -1,7 +1,26 @@
 // server/controllers/tournamentController.js
 const Tournament = require('../models/Tournament');
 const Admin = require('../models/Admin');
+const Round = require('../models/Round');
 const { canManageTournament } = require('../middleware/auth');
+
+const MAX_ROUNDS = 20;
+const TYPES = ['open', 'intradept'];
+const STATUSES = ['active', 'completed'];
+
+// Returns an error message, or null when the fields are fine.
+function checkFields({ name, time_control, rounds_count }) {
+  if (typeof name !== 'string' || !name.trim()) return 'Tournament name is required';
+  if (name.trim().length > 120) return 'Tournament name is too long (120 characters at most)';
+  if (time_control !== undefined && !/^\d{1,3}\+\d{1,3}$/.test(String(time_control).trim())) {
+    return 'Time control has to be minutes+seconds, for example 15+10';
+  }
+  if (rounds_count !== undefined) {
+    const n = Number(rounds_count);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_ROUNDS) return `Rounds has to be a whole number from 1 to ${MAX_ROUNDS}`;
+  }
+  return null;
+}
 
 class TournamentController {
   static async getAll(req, res) {
@@ -52,6 +71,14 @@ class TournamentController {
     if (!name || !slug) {
       return res.status(400).json({ error: 'Name and slug are required' });
     }
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
+      return res.status(400).json({ error: 'The slug can only use lower-case letters, digits and single dashes' });
+    }
+    if (type !== undefined && !TYPES.includes(type)) {
+      return res.status(400).json({ error: `Type has to be one of: ${TYPES.join(', ')}` });
+    }
+    const invalid = checkFields({ name, time_control, rounds_count });
+    if (invalid) return res.status(400).json({ error: invalid });
 
     try {
       const existing = await Tournament.findBySlug(slug);
@@ -60,7 +87,7 @@ class TournamentController {
       }
 
       const created = await Tournament.create({
-        name,
+        name: name.trim(),
         slug,
         type: type || 'intradept',
         time_control: time_control || '10+5',
@@ -72,7 +99,7 @@ class TournamentController {
       return res.status(201).json(created);
     } catch (err) {
       console.error('[TournamentController.create]', err);
-      return res.status(400).json({ error: 'Failed to create tournament: ' + err.message });
+      return res.status(400).json({ error: 'Failed to create tournament' });
     }
   }
 
@@ -83,11 +110,18 @@ class TournamentController {
     if (!id) {
       return res.status(400).json({ error: 'Tournament ID is required' });
     }
-    if (!name) {
-      return res.status(400).json({ error: 'Tournament name is required' });
+    const invalid = checkFields({ name, time_control, rounds_count });
+    if (invalid) return res.status(400).json({ error: invalid });
+    if (status !== undefined && !STATUSES.includes(status)) {
+      return res.status(400).json({ error: `Status has to be one of: ${STATUSES.join(', ')}` });
     }
 
     try {
+      const played = await Round.getMaxRoundNumber(id);
+      if (rounds_count !== undefined && Number(rounds_count) < played) {
+        return res.status(400).json({ error: `${played} rounds are already paired, so the tournament needs at least ${played} rounds` });
+      }
+
       const updated = await Tournament.update(id, {
         name: name.trim(),
         time_control: (time_control || '10+5').trim(),

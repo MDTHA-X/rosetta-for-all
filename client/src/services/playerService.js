@@ -1,29 +1,16 @@
 // client/src/services/playerService.js
-import { apiRequest } from './api';
+// Every write names its tournament so arbiters (not only super admins) pass the server's permission check.
+import { apiRequest, query } from './api';
 
 export const PlayerService = {
-  getByTournament: async (tournamentId) => {
-    return await apiRequest(`/players?tournament_id=${tournamentId}`);
-  },
+  getByTournament: (tournamentId) => apiRequest(`/players${query({ tournament_id: tournamentId })}`),
 
-  create: async (playerData) => {
-    return await apiRequest('/players', {
-      method: 'POST',
-      body: playerData,
-    });
-  },
+  create: (tournamentId, playerData) =>
+    apiRequest('/players', { method: 'POST', body: { ...playerData, tournament_id: tournamentId } }),
 
-  update: async (id, playerData) => {
-    return await apiRequest(`/players/${id}`, {
-      method: 'PUT',
-      body: playerData,
-    });
-  },
+  update: (tournamentId, id, playerData) =>
+    apiRequest(`/players/${id}`, { method: 'PUT', body: { ...playerData, tournament_id: tournamentId } }),
 
-  delete: async (id) => {
-    return await apiRequest(`/players/${id}`, {
-      method: 'DELETE',
-    });
-  },
+  delete: (tournamentId, id) =>
+    apiRequest(`/players/${id}${query({ tournament_id: tournamentId })}`, { method: 'DELETE' }),
 };
-

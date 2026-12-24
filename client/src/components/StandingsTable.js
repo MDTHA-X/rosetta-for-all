@@ -1,144 +1,117 @@
 // client/src/components/StandingsTable.js
+// Ranking after a completed round: every game as a small square (colour of the pieces, result),
+// Buchholz under the name, points on the right. Then how ties are broken.
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { Colors, Spacing, Typography } from '../constants/theme';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { Fonts } from '../constants/theme';
+import { half, dec1, countWord, figureFor } from '../utils/chess';
+import { useTheme, Txt, H2 } from './ui';
 
-export default function StandingsTable({ standings = [], theme = 'dark' }) {
-  const c = Colors[theme];
+// "Three players share the lead on 3½", or "Tahmid Karim leads on 4".
+export function leadText(rows, after, total) {
+  const top = rows[0];
+  const leaders = rows.filter((s) => s.score === top.score);
+  const of = `after round ${after} of ${total}`;
+  if (leaders.length === 1) {
+    const next = rows[1];
+    const gap = next ? top.score - next.score : 0;
+    return {
+      lead: `${top.name} leads on ${half(top.score)}`,
+      sub: next ? `${gap === 0.5 ? 'Half a point' : half(gap) + (gap === 1 ? ' point' : ' points')} clear ${of}` : `${of.charAt(0).toUpperCase()}${of.slice(1)}`,
+    };
+  }
+  const word = leaders.length === rows.length ? 'All' : countWord(leaders.length);
+  const byBh = leaders[0].buchholz !== leaders[1].buchholz;
+  return {
+    lead: `${word} players share the lead on ${half(top.score)}`,
+    sub: `${top.name} is first on ${byBh ? 'Buchholz' : 'tie-breaks'} ${of}`,
+  };
+}
 
-  if (!standings || standings.length === 0) {
-    return (
-      <View style={[styles.emptyContainer, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[styles.emptyText, { color: c.textMuted }]}>
-          No completed round results yet. Standings will be computed as games conclude.
-        </Text>
-      </View>
+function Mini({ s, after }) {
+  const { c } = useTheme();
+  const cells = [];
+  for (let n = 1; n <= after; n++) {
+    const g = (s.games || []).find((x) => x.round === n);
+    if (!g) continue;
+    if (g.isBye) {
+      cells.push(<View key={n} style={[styles.mini, { borderColor: c.line }]}><Txt style={styles.miniText}>½</Txt></View>);
+      continue;
+    }
+    const w = g.color === 'w';
+    cells.push(
+      <View key={n} style={[styles.mini, { borderColor: c.edge, backgroundColor: w ? c.wq : c.bq }]}>
+        <Txt style={[styles.miniText, { color: w ? c.wi : c.bi }]}>{figureFor(g.result, w)}</Txt>
+      </View>,
     );
   }
+  return cells;
+}
 
+export default function StandingsTable({ rows, after, onPlayer }) {
+  const { c } = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={true} style={styles.scroll}>
-      <View style={[styles.table, { borderColor: c.border, backgroundColor: c.surface }]}>
-        {/* Table Header */}
-        <View style={[styles.row, styles.headerRow, { backgroundColor: c.surfaceSubtle, borderBottomColor: c.border }]}>
-          <Text style={[styles.cell, styles.colRank, styles.headerText, { color: c.textMuted }]}>#</Text>
-          <Text style={[styles.cell, styles.colName, styles.headerText, { color: c.textMuted }]}>Player</Text>
-          <Text style={[styles.cell, styles.colRating, styles.headerText, { color: c.textMuted }]}>Rtg</Text>
-          <Text style={[styles.cell, styles.colPts, styles.headerText, { color: c.primary }]}>PTS</Text>
-          <Text style={[styles.cell, styles.colMetric, styles.headerText, { color: c.textMuted }]}>BH</Text>
-          <Text style={[styles.cell, styles.colMetric, styles.headerText, { color: c.textMuted }]}>BH-1</Text>
-          <Text style={[styles.cell, styles.colMetric, styles.headerText, { color: c.textMuted }]}>SB</Text>
-          <Text style={[styles.cell, styles.colMetric, styles.headerText, { color: c.textMuted }]}>Koya</Text>
-          <Text style={[styles.cell, styles.colMetric, styles.headerText, { color: c.textMuted }]}>TPR</Text>
-        </View>
-
-        {/* Table Rows */}
-        {standings.map((s, idx) => {
-          const isTop3 = idx < 3;
-          return (
-            <View
-              key={s.playerId || idx}
-              style={[
-                styles.row,
-                { borderBottomColor: c.border },
-                idx % 2 === 1 ? { backgroundColor: c.surfaceSubtle + '44' } : null,
-              ]}
-            >
-              <Text style={[styles.cell, styles.colRank, { color: isTop3 ? c.warning : c.text, fontWeight: isTop3 ? '800' : '500' }]}>
-                {s.rank}
-              </Text>
-
-              <View style={[styles.cell, styles.colName, styles.nameContainer]}>
-                {s.title ? (
-                  <View style={[styles.titleBadge, { backgroundColor: c.primary + '22' }]}>
-                    <Text style={[styles.titleText, { color: c.primary }]}>{s.title}</Text>
-                  </View>
-                ) : null}
-                <Text style={[styles.playerName, { color: c.textBright }]} numberOfLines={1}>
-                  {s.name}
-                </Text>
-              </View>
-
-              <Text style={[styles.cell, styles.colRating, { color: c.textMuted }]}>{s.rating}</Text>
-              <Text style={[styles.cell, styles.colPts, { color: c.primary, fontWeight: '800' }]}>
-                {s.score.toFixed(1)}
-              </Text>
-              <Text style={[styles.cell, styles.colMetric, { color: c.text }]}>{s.buchholz}</Text>
-              <Text style={[styles.cell, styles.colMetric, { color: c.text }]}>{s.medianBuchholz}</Text>
-              <Text style={[styles.cell, styles.colMetric, { color: c.text }]}>{s.sonnebornBerger}</Text>
-              <Text style={[styles.cell, styles.colMetric, { color: c.text }]}>{s.koya}</Text>
-              <Text style={[styles.cell, styles.colMetric, { color: c.textMuted }]}>{s.tpr || '-'}</Text>
+    <View style={{ borderTopWidth: 2, borderTopColor: c.ink }}>
+      {rows.map((s) => (
+        <Pressable
+          key={s.playerId}
+          onPress={() => onPlayer(s.playerId)}
+          accessibilityRole="link"
+          accessibilityLabel={`Rank ${s.rank}, ${s.name}, ${half(s.score)} points, Buchholz ${dec1(s.buchholz)}`}
+          style={({ pressed }) => [styles.srow, { borderBottomColor: c.line }, pressed && { backgroundColor: c.sf }]}
+        >
+          <Txt style={[styles.rk, s.rank <= 3 && { fontFamily: Fonts.extrabold }]}>{s.rank}</Txt>
+          <View style={{ flex: 1 }}>
+            <Txt style={styles.name} numberOfLines={1}>{s.name}{s.title ? <Txt mute style={{ fontSize: 14 }}>  {s.title}</Txt> : null}</Txt>
+            <View style={styles.minis}>
+              <Mini s={s} after={after} />
+              <Txt mute style={{ marginLeft: 8, fontSize: 14 }}>BH {dec1(s.buchholz)}</Txt>
             </View>
-          );
-        })}
+          </View>
+          <Txt style={styles.pts}>{half(s.score)}</Txt>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const TIEBREAKS = [
+  ['Pts', 'Points. A win is 1, a draw or a bye is ½.'],
+  ['BH', 'Buchholz. The total score of everyone the player has faced.'],
+  ['BH-1', 'Median Buchholz. The same total without the best and worst opponent, from the third game on.'],
+  ['SB', 'Sonneborn-Berger. Full score of each beaten opponent, half the score of each drawn one.'],
+  ['Koya', 'Points taken from opponents who are on half their points or better.'],
+  ['TPR', 'Performance rating. Shown for reference, it does not break ties.'],
+];
+
+export function TieBreaks() {
+  const { c } = useTheme();
+  return (
+    <View style={styles.tb}>
+      <H2 style={{ fontSize: 28, lineHeight: 31 }}>How ties are broken</H2>
+      <Txt style={{ lineHeight: 23 }}>
+        Players level on points are separated by Buchholz, then median Buchholz, Sonneborn-Berger and Koya. If they are still level, it goes to most wins, then higher rating, then the game between them.
+      </Txt>
+      <View>
+        {TIEBREAKS.map(([k, v]) => (
+          <View key={k} style={[styles.dl, { borderTopColor: c.line }]}>
+            <Txt style={{ width: 64, fontFamily: Fonts.extrabold }}>{k}</Txt>
+            <Txt mute style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{v}</Txt>
+          </View>
+        ))}
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    marginVertical: Spacing.sm,
-  },
-  table: {
-    borderRadius: 8,
-    borderWidth: 1,
-    overflow: 'hidden',
-    minWidth: 700,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: 1,
-  },
-  headerRow: {
-    paddingVertical: Spacing.xs + 2,
-  },
-  headerText: {
-    ...Typography.caption,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  cell: {
-    paddingHorizontal: Spacing.sm,
-    ...Typography.bodyRegular,
-    textAlign: 'center',
-  },
-  colRank: { width: 45 },
-  colName: { width: 220, textAlign: 'left' },
-  colRating: { width: 65 },
-  colPts: { width: 65 },
-  colMetric: { width: 65 },
-  nameContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  titleBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  titleText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  playerName: {
-    ...Typography.bodyMedium,
-  },
-  emptyContainer: {
-    padding: Spacing.xl,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: Spacing.md,
-  },
-  emptyText: {
-    ...Typography.bodyRegular,
-    textAlign: 'center',
-  },
+  srow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 76, paddingVertical: 8, paddingHorizontal: 16, borderBottomWidth: 1 },
+  rk: { width: 30, fontFamily: Fonts.medium, fontSize: 19 },
+  name: { fontFamily: Fonts.bold, fontSize: 17, lineHeight: 21 },
+  minis: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 3, marginTop: 6 },
+  mini: { width: 24, height: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  miniText: { fontFamily: Fonts.bold, fontSize: 14, lineHeight: 16 },
+  pts: { fontFamily: Fonts.bold, fontSize: 38, lineHeight: 40 },
+  tb: { padding: 16, gap: 16 },
+  dl: { flexDirection: 'row', gap: 8, paddingVertical: 14, borderTopWidth: 1 },
 });
-

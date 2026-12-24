@@ -1,61 +1,47 @@
 // client/src/components/Header.js
+// Phone header: the logo (or a back link inside a tournament), the theme switch,
+// and either the arbiter login or the signed-in account.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Colors, Spacing, Typography } from '../constants/theme';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Fonts } from '../constants/theme';
+import { initials } from '../utils/chess';
+import { useTheme, useNav, Logo, Btn, IconBtn, ThemeIcon, BackIcon } from './ui';
 
-export default function Header({ theme = 'dark', user, onToggleTheme, onNavigate, onLogout }) {
-  const c = Colors[theme];
+export default function Header({ user, back }) {
+  const { c, toggle } = useTheme();
+  const nav = useNav();
 
   return (
-    <View style={[styles.container, { backgroundColor: c.surface, borderBottomColor: c.border }]}>
-      <TouchableOpacity onPress={() => onNavigate('tournaments')} style={styles.brandRow}>
-        <Text style={[styles.brandText, { color: c.textBright }]}>♔ Rosetta For All</Text>
-      </TouchableOpacity>
+    <View style={[styles.bar, { backgroundColor: c.bg }]}>
+      {back ? (
+        <Pressable onPress={nav.back} accessibilityRole="link" accessibilityLabel={`Back to ${back}`} style={styles.brand} hitSlop={6}>
+          <BackIcon color={c.ink} />
+          <Text style={[styles.backText, { color: c.ink }]}>{back}</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => nav.reset({ name: 'tournaments' })} accessibilityRole="link" accessibilityLabel="Rosetta For All, all tournaments" style={styles.brand}>
+          <Logo size={24} />
+          <Text style={[styles.brandText, { color: c.ink }]}>Rosetta For All</Text>
+        </Pressable>
+      )}
 
-      <View style={styles.actionsRow}>
-        <TouchableOpacity
-          onPress={onToggleTheme}
-          style={[styles.themeBtn, { borderColor: c.border, backgroundColor: c.surfaceSubtle }]}
-        >
-          <Text style={{ fontSize: 16 }}>{theme === 'dark' ? '🌙' : '☀️'}</Text>
-        </TouchableOpacity>
-
+      <View style={styles.acct}>
+        <IconBtn onPress={toggle} label="Switch between light and dark">
+          <ThemeIcon color={c.ink} />
+        </IconBtn>
         {user ? (
-          <>
-            {user.is_super && (
-              <TouchableOpacity
-                onPress={() => onNavigate('admins')}
-                style={[styles.navBtn, { borderColor: c.border, backgroundColor: c.surfaceSubtle }]}
-              >
-                <Text style={[styles.navBtnText, { color: c.text }]}>Admins</Text>
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity
-              onPress={() => onNavigate('changePassword')}
-              style={[styles.navBtn, { borderColor: c.border, backgroundColor: c.surfaceSubtle }]}
-            >
-              <Text style={[styles.navBtnText, { color: c.text }]}>🔑 Password</Text>
-            </TouchableOpacity>
-
-            <View style={[styles.badge, { backgroundColor: c.badgeBg, borderColor: c.borderHighlight }]}>
-              <Text style={[styles.badgeText, { color: c.primary }]}>{user.username}</Text>
-            </View>
-
-            <TouchableOpacity
-              onPress={onLogout}
-              style={[styles.navBtn, { borderColor: c.danger, backgroundColor: c.surfaceSubtle }]}
-            >
-              <Text style={[styles.navBtnText, { color: c.danger }]}>Logout</Text>
-            </TouchableOpacity>
-          </>
-        ) : (
-          <TouchableOpacity
-            onPress={() => onNavigate('login')}
-            style={[styles.loginBtn, { backgroundColor: c.primary }]}
+          <Pressable
+            onPress={() => nav.go({ name: 'password' })}
+            accessibilityRole="button"
+            accessibilityLabel={`${user.username}, account and password`}
+            style={styles.me}
           >
-            <Text style={styles.loginBtnText}>Login</Text>
-          </TouchableOpacity>
+            <View style={[styles.avatar, { backgroundColor: c.ink }]}>
+              <Text style={[styles.avatarText, { color: c.bg }]}>{initials(user.username)}</Text>
+            </View>
+          </Pressable>
+        ) : (
+          <Btn kind="ink" title="Arbiter login" onPress={() => nav.go({ name: 'login' })} style={styles.login} textStyle={{ fontSize: 15 }} />
         )}
       </View>
     </View>
@@ -63,64 +49,13 @@ export default function Header({ theme = 'dark', user, onToggleTheme, onNavigate
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: 1,
-    minHeight: 56,
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  brandText: {
-    ...Typography.titleSmall,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  themeBtn: {
-    padding: Spacing.xs + 2,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navBtn: {
-    paddingHorizontal: Spacing.sm + 2,
-    paddingVertical: Spacing.xs + 2,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  navBtnText: {
-    ...Typography.caption,
-    fontWeight: '600',
-  },
-  badge: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  badgeText: {
-    ...Typography.caption,
-    fontWeight: '700',
-  },
-  loginBtn: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs + 2,
-    borderRadius: 6,
-  },
-  loginBtnText: {
-    ...Typography.button,
-    color: '#ffffff',
-  },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, minHeight: 60 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  brandText: { fontFamily: Fonts.bold, fontSize: 17, letterSpacing: -0.2 },
+  backText: { fontFamily: Fonts.bold, fontSize: 17 },
+  acct: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  me: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: Fonts.extrabold, fontSize: 14 },
+  login: { minHeight: 40, paddingHorizontal: 14 },
 });
-

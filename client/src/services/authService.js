@@ -13,6 +13,14 @@ export const AuthService = {
     return res;
   },
 
+  // Creates an arbiter account. It doesn't log in: call login() next.
+  register: async ({ name, email, password, confirm_password }) => {
+    return await apiRequest('/auth/register', {
+      method: 'POST',
+      body: { name, email, password, confirm_password },
+    });
+  },
+
   getCurrentUser: async () => {
     return await apiRequest('/auth/me');
   },

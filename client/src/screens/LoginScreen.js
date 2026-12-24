@@ -1,221 +1,135 @@
 // client/src/screens/LoginScreen.js
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+// Arbiter login. Nothing is prefilled. After ten tries in three minutes the server refuses,
+// and a clock counts down until the next try is allowed.
+import React, { useState, useEffect } from 'react';
+import { View, ScrollView, Pressable, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { AuthService } from '../services/authService';
-import { Colors, Spacing, Typography } from '../constants/theme';
+import Piece from '../components/Piece';
+import { useTheme, useNav, Txt, H1, Btn, Field, LinkBtn, Logo, IconBtn, ThemeIcon, ErrorText } from '../components/ui';
+import { Fonts } from '../constants/theme';
 
-export default function LoginScreen({ theme = 'dark', onLoginSuccess, onCancel }) {
-  const c = Colors[theme];
+const WAIT_KEY = 'rosetta_login_wait_until';
+let waitUntil = 0; // kept for the whole session, so leaving and reopening the screen keeps the clock
 
-  const [username, setUsername] = useState('mdtha');
-  const [password, setPassword] = useState('mdtha');
-  const [loading, setLoading] = useState(false);
+function readWait() {
+  try {
+    if (typeof localStorage !== 'undefined') waitUntil = Math.max(waitUntil, Number(localStorage.getItem(WAIT_KEY)) || 0);
+  } catch (e) {}
+  return Math.max(0, Math.ceil((waitUntil - Date.now()) / 1000));
+}
+function setWait(seconds) {
+  waitUntil = Date.now() + seconds * 1000;
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(WAIT_KEY, String(waitUntil)); } catch (e) {}
+}
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+export default function LoginScreen({ onLoginSuccess }) {
+  const { c, toggle } = useTheme();
+  const nav = useNav();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
-  const [rateLimitInfo, setRateLimitInfo] = useState(null);
+  const [left, setLeft] = useState(readWait());
 
-  const handleLogin = async () => {
-    if (!username.trim() || !password) {
-      setError('Please enter both username and password.');
-      return;
-    }
+  // Tick the clock while the server is making us wait.
+  useEffect(() => {
+    if (!left) return undefined;
+    const id = setInterval(() => setLeft(readWait()), 1000);
+    return () => clearInterval(id);
+  }, [left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const login = async () => {
+    if (!username.trim() || !password) { setError('Enter your username (or email) and your password.'); return; }
+    if (readWait()) return;
+    setError(null);
+    setSending(true);
     try {
-      setLoading(true);
-      setError(null);
-      setRateLimitInfo(null);
       const res = await AuthService.login(username.trim(), password);
-      if (res.success && res.user) {
-        onLoginSuccess(res.user);
-      }
-    } catch (err) {
-      if (err.isRateLimited) {
-        setRateLimitInfo({
-          message: err.message || 'Too many authentication attempts.',
-          retryAfter: err.retryAfter || 180,
-        });
-      } else {
-        setError(err.message || 'Invalid credentials');
-      }
-    } finally {
-      setLoading(false);
+      setSending(false);
+      onLoginSuccess(res.user);
+    } catch (e) {
+      setSending(false);
+      setPassword('');
+      if (e.status === 429) { setWait(e.retryAfter); setLeft(readWait()); }
+      else setError(e.status === 401 ? 'That username or email and password don’t match.' : e.message);
     }
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: c.background }]}>
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <View style={styles.header}>
-          <Text style={[styles.logo, { color: c.textBright }]}>♔ Rosetta For All</Text>
-          <Text style={[styles.title, { color: c.textBright }]}>Arbiter Login</Text>
-          <Text style={[styles.subtitle, { color: c.textMuted }]}>
-            Sign in to manage pairings, enter scores, and configure tournaments
-          </Text>
-        </View>
-
-        {/* Rate Limiting Alert Banner */}
-        {rateLimitInfo && (
-          <View style={[styles.alertBanner, { backgroundColor: c.warning + '22', borderColor: c.warning }]}>
-            <Text style={[styles.alertTitle, { color: c.warning }]}>⚠️ Rate Limit Active</Text>
-            <Text style={[styles.alertText, { color: c.text }]}>
-              {rateLimitInfo.message} (Security limit: 10 requests / 3 minutes).
-            </Text>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <View style={styles.form}>
+          <View style={styles.top}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Logo />
+              <Txt style={{ fontFamily: Fonts.bold, fontSize: 17 }}>Rosetta For All</Txt>
+            </View>
+            <IconBtn onPress={toggle} label="Switch between light and dark"><ThemeIcon color={c.ink} /></IconBtn>
           </View>
-        )}
 
-        {/* Standard Error Banner */}
-        {error && (
-          <View style={[styles.alertBanner, { backgroundColor: c.danger + '22', borderColor: c.danger }]}>
-            <Text style={[styles.alertText, { color: c.danger }]}>✕ {error}</Text>
+          <View>
+            <H1 style={styles.h1}>Arbiter login</H1>
+            <Txt mute style={styles.intro}>Pair rounds, enter results and manage your tournaments. Anyone can follow results without logging in.</Txt>
           </View>
-        )}
 
-        <View style={styles.formGroup}>
-          <Text style={[styles.label, { color: c.textMuted }]}>Username</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: c.surfaceSubtle, color: c.textBright, borderColor: c.border }]}
-            placeholder="Username"
-            placeholderTextColor={c.textMuted}
+          {left ? (
+            <View style={[styles.limit, { backgroundColor: c.ink }]} accessibilityLiveRegion="assertive">
+              <Txt style={[styles.clock, { color: c.bg }]} accessibilityLabel={`${Math.floor(left / 60)} minutes ${left % 60} seconds left`}>{clock(left)}</Txt>
+              <Txt style={{ flex: 1, color: c.bg, lineHeight: 22 }}>
+                <Txt style={{ color: c.bg, fontFamily: Fonts.bold }}>Too many tries. </Txt>
+                Ten logins are allowed every 3 minutes. Wait for the clock, then try again.
+              </Txt>
+            </View>
+          ) : (
+            <ErrorText>{error}</ErrorText>
+          )}
+
+          <Field
+            label="Username or email"
             value={username}
             onChangeText={setUsername}
             autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username"
+            textContentType="username"
+            returnKeyType="next"
           />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Text style={[styles.label, { color: c.textMuted }]}>Password</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: c.surfaceSubtle, color: c.textBright, borderColor: c.border }]}
-            placeholder="••••••••"
-            placeholderTextColor={c.textMuted}
+          <Field
+            label="Password"
             value={password}
             onChangeText={setPassword}
-            secureTextEntry
+            secureTextEntry={!show}
+            autoCapitalize="none"
+            autoComplete="password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={login}
+            right={(
+              <Pressable onPress={() => setShow((x) => !x)} accessibilityRole="button" accessibilityLabel={show ? 'Hide password' : 'Show password'} style={styles.show}>
+                <Txt style={{ fontFamily: Fonts.semibold, textDecorationLine: 'underline' }}>{show ? 'Hide' : 'Show'}</Txt>
+              </Pressable>
+            )}
           />
+          <Btn kind="red" title={sending ? 'Logging in…' : 'Log in'} onPress={login} disabled={!!left || sending} full style={{ minHeight: 54 }} />
+          <View style={{ gap: 4 }}>
+            <LinkBtn title="No account yet? Create one" onPress={() => nav.replace({ name: 'register' })} />
+            <LinkBtn title="Back to tournaments" onPress={nav.back} />
+          </View>
         </View>
-
-        <TouchableOpacity
-          onPress={handleLogin}
-          disabled={loading}
-          style={[styles.submitBtn, { backgroundColor: c.primary }]}
-        >
-          {loading ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Text style={styles.submitBtnText}>Sign In</Text>
-          )}
-        </TouchableOpacity>
-
-        {onCancel && (
-          <TouchableOpacity onPress={onCancel} style={styles.cancelBtn}>
-            <Text style={[styles.cancelText, { color: c.textMuted }]}>Cancel & Return to Dashboard</Text>
-          </TouchableOpacity>
-        )}
-
-        <View style={[styles.hintBox, { borderColor: c.border }]}>
-          <Text style={[styles.hintTitle, { color: c.textMuted }]}>Default Credentials:</Text>
-          <Text style={[styles.hintText, { color: c.textMuted }]}>
-            Super Admin: <Text style={{ color: c.primary }}>mdtha</Text> / <Text style={{ color: c.primary }}>mdtha</Text>
-          </Text>
-          <Text style={[styles.hintText, { color: c.textMuted }]}>
-            Admin: <Text style={{ color: c.primary }}>admin</Text> / <Text style={{ color: c.primary }}>admin</Text>
-          </Text>
-        </View>
-      </View>
-    </View>
+        <Piece kind="king" height={240} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.md,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: Spacing.xl,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: Spacing.lg,
-  },
-  logo: {
-    fontSize: 22,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  title: {
-    ...Typography.titleMedium,
-    fontWeight: '700',
-  },
-  subtitle: {
-    ...Typography.caption,
-    textAlign: 'center',
-    marginTop: 4,
-  },
-  alertBanner: {
-    padding: Spacing.md,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: Spacing.md,
-  },
-  alertTitle: {
-    ...Typography.bodyMedium,
-    fontWeight: '800',
-    marginBottom: 2,
-  },
-  alertText: {
-    ...Typography.bodyRegular,
-  },
-  formGroup: {
-    marginBottom: Spacing.md,
-  },
-  label: {
-    ...Typography.caption,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  input: {
-    height: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: Spacing.md,
-    ...Typography.bodyRegular,
-  },
-  submitBtn: {
-    height: 44,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing.sm,
-  },
-  submitBtnText: {
-    ...Typography.button,
-    color: '#ffffff',
-  },
-  cancelBtn: {
-    alignItems: 'center',
-    marginTop: Spacing.md,
-  },
-  cancelText: {
-    ...Typography.caption,
-  },
-  hintBox: {
-    marginTop: Spacing.lg,
-    paddingTop: Spacing.md,
-    borderTopWidth: 1,
-  },
-  hintTitle: {
-    ...Typography.caption,
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  hintText: {
-    ...Typography.caption,
-  },
+  form: { flex: 1, padding: 16, gap: 22 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  h1: { fontFamily: Fonts.extrabold, fontSize: 36, lineHeight: 38, letterSpacing: -1.1 },
+  intro: { marginTop: 14, fontSize: 17, lineHeight: 24 },
+  limit: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingVertical: 18, paddingHorizontal: 20 },
+  clock: { fontFamily: Fonts.bold, fontSize: 48, lineHeight: 50 },
+  show: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
 });
-

@@ -9,6 +9,18 @@
       "enabled": true
     },
     {
+      "key": "adminPassword",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "adminUsername",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
       "key": "authToken",
       "value": "",
       "type": "default",
@@ -37,7 +49,48 @@
       "value": "",
       "type": "default",
       "enabled": true
+    },
+    {
+      "key": "regEmail",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "regPassword",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "regUserId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "userToken",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "arbiterToken",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "player4Id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "player5Id",
+      "value": "",
+      "type": "default",
+      "enabled": true
     }
   ]
 }
-

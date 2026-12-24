@@ -10,6 +10,10 @@ class Round {
     return await db.fetch('SELECT * FROM rounds WHERE id = ?', [id]);
   }
 
+  static async findLatest(tournamentId) {
+    return await db.fetch('SELECT * FROM rounds WHERE tournament_id = ? ORDER BY number DESC LIMIT 1', [tournamentId]);
+  }
+
   static async getMaxRoundNumber(tournamentId) {
     const row = await db.fetch('SELECT MAX(number) as max_num FROM rounds WHERE tournament_id = ?', [tournamentId]);
     return row?.max_num || 0;

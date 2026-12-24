@@ -8,11 +8,15 @@ function searchBudget(n) {
   return n <= 16 ? 300000 : 10000;
 }
 
+// Forfeited games were not played, so they do not count towards a player's colours.
+const FORFEITS = ['+', '-', '0-0'];
+
 function colorState(playerId, games) {
   let diff = 0;
   const lastColors = [];
   for (const g of games) {
     if (g.is_bye || g.white_id === null || g.black_id === null) continue;
+    if (FORFEITS.includes(g.result)) continue;
     if (g.white_id === playerId) {
       diff += 1;
       lastColors.push('w');
@@ -29,14 +33,12 @@ function colorPenalty(state, color, strict) {
   if (strict && Math.abs(newDiff) > 2) return { penalty: PAIR_INF, ok: false };
 
   const last = state.lastColors.length > 0 ? state.lastColors[state.lastColors.length - 1] : null;
+  // How many games in a row this colour would make, counting the new one.
   let streak = 1;
   if (last === color) {
     for (let i = state.lastColors.length - 1; i >= 0 && state.lastColors[i] === color; i--) {
       streak++;
     }
-    streak--; // fix loop counting one extra
-  } else {
-    streak = 1;
   }
 
   if (strict && streak >= 3) return { penalty: PAIR_INF, ok: false };
@@ -214,6 +216,7 @@ function pairGroup(players, games, colorStates, options, maxIterations) {
   };
 }
 
+// The bye goes to the lowest-ranked player who has not had one yet.
 function pickBye(ordered, games) {
   const byeCount = {};
   for (const g of games) {
@@ -221,8 +224,8 @@ function pickBye(ordered, games) {
       byeCount[g.bye_for_id] = (byeCount[g.bye_for_id] || 0) + 1;
     }
   }
-  for (const p of ordered) {
-    if (!byeCount[p.id]) return p.id;
+  for (let i = ordered.length - 1; i >= 0; i--) {
+    if (!byeCount[ordered[i].id]) return ordered[i].id;
   }
   return ordered[ordered.length - 1].id;
 }
@@ -240,12 +243,20 @@ function pairRound(players, games) {
   }
 
   const standings = computeStandings(active, games);
-  const rankById = {};
-  standings.forEach((s, idx) => {
-    rankById[s.playerId] = idx;
+  const scoreOf = {};
+  standings.forEach((s) => {
+    scoreOf[s.playerId] = s.score;
   });
 
-  const ordered = [...active].sort((a, b) => rankById[a.id] - rankById[b.id]);
+  // Pairing order: score, then rating, then registration. Tie-breaks rank the standings,
+  // they do not seed the pairings, and in round 1 everyone is seeded by rating.
+  const ordered = [...active].sort(
+    (a, b) => (scoreOf[b.id] - scoreOf[a.id]) || (Number(b.rating) - Number(a.rating)) || (a.id - b.id)
+  );
+  const rankById = {};
+  ordered.forEach((p, idx) => {
+    rankById[p.id] = idx;
+  });
   const byeFor = ordered.length % 2 === 1 ? pickBye(ordered, games) : null;
   const toPair = ordered.filter((p) => p.id !== byeFor);
 
@@ -269,8 +280,10 @@ function pairRound(players, games) {
   if (currentGroup.length > 0) groups.push(currentGroup);
 
   const colorStates = {};
+  const freshColors = {};
   for (const p of active) {
     colorStates[p.id] = colorState(p.id, games);
+    freshColors[p.id] = colorStates[p.id].lastColors.length === 0;
   }
 
   const plans = [];
@@ -375,6 +388,17 @@ function pairRound(players, games) {
     }
     floater = result.floater;
   }
+
+  // When neither player has had a colour yet (round 1), alternate down the boards:
+  // the higher seed is white on board 1, black on board 2, and so on.
+  plans.forEach((plan, i) => {
+    if (plan.isBye || !freshColors[plan.whiteId] || !freshColors[plan.blackId]) return;
+    const top = rankById[plan.whiteId] < rankById[plan.blackId] ? plan.whiteId : plan.blackId;
+    const other = top === plan.whiteId ? plan.blackId : plan.whiteId;
+    const topWhite = i % 2 === 0;
+    plan.whiteId = topWhite ? top : other;
+    plan.blackId = topWhite ? other : top;
+  });
 
   if (floater !== null) {
     plans.push({

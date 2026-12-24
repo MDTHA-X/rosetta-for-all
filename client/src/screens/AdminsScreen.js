@@ -1,295 +1,226 @@
 // client/src/screens/AdminsScreen.js
-import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, StyleSheet } from 'react-native';
+// Admins and arbiters (super admins only): every account, the tournaments each arbiter runs,
+// and a box to add an account.
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, ScrollView, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { AuthService } from '../services/authService';
-import { Colors, Spacing, Typography } from '../constants/theme';
+import { TournamentService } from '../services/tournamentService';
+import { useTheme, Txt, H1, H2, Btn, Field, Toggle, ErrorText, CloseIcon } from '../components/ui';
+import { Fonts } from '../constants/theme';
+import { fmtDate } from '../utils/chess';
 
-export default function AdminsScreen({ theme = 'dark', onBack }) {
-  const c = Colors[theme];
-  const [admins, setAdmins] = useState([]);
-  const [loading, setLoading] = useState(true);
+const isSuper = (a) => !!Number(a.is_super);
 
-  // New admin form state
-  const [newUsername, setNewUsername] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [isSuper, setIsSuper] = useState(false);
-  const [createLoading, setCreateLoading] = useState(false);
-  const [error, setError] = useState(null);
-
-  const loadAdmins = async () => {
-    try {
-      setLoading(true);
-      const data = await AuthService.getAllAdmins();
-      setAdmins(data || []);
-    } catch (err) {
-      console.error('Failed to load admins:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAdmins();
-  }, []);
-
-  const handleCreate = async () => {
-    if (!newUsername.trim() || !newPassword) {
-      setError('Username and password are required.');
-      return;
-    }
-
-    try {
-      setCreateLoading(true);
-      setError(null);
-      await AuthService.createAdmin({
-        username: newUsername.trim(),
-        password: newPassword,
-        is_super: isSuper ? 1 : 0,
-      });
-      setNewUsername('');
-      setNewPassword('');
-      setIsSuper(false);
-      await loadAdmins();
-    } catch (err) {
-      setError(err.message || 'Failed to create admin');
-    } finally {
-      setCreateLoading(false);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    try {
-      await AuthService.deleteAdmin(id);
-      await loadAdmins();
-    } catch (err) {
-      alert(err.message || 'Failed to delete admin');
-    }
-  };
-
+function AdminRow({ a, me, tournaments, asking, rowError, onAsk, onKeep, onDelete, onAssign, onUnassign }) {
+  const { c } = useTheme();
+  const [giving, setGiving] = useState(false);
+  const mine = a.tournaments || [];
+  const free = tournaments.filter((t) => !mine.some((x) => x.id === t.id));
   return (
-    <View style={[styles.container, { backgroundColor: c.background }]}>
-      <TouchableOpacity onPress={onBack} style={[styles.backBtn, { borderColor: c.border, backgroundColor: c.surfaceSubtle }]}>
-        <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>← Back to Tournaments</Text>
-      </TouchableOpacity>
-
-      <Text style={[styles.title, { color: c.textBright }]}>🛡️ Admin & Arbiter Management</Text>
-      <Text style={[styles.subtitle, { color: c.textMuted }]}>
-        Super Admin dashboard: Create arbiter accounts and manage delegated access
-      </Text>
-
-      {/* Create New Admin Box */}
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[styles.sectionTitle, { color: c.textBright }]}>+ Create Arbiter Account</Text>
-
-        {error && (
-          <View style={[styles.alertBanner, { backgroundColor: c.danger + '22', borderColor: c.danger }]}>
-            <Text style={{ color: c.danger }}>✕ {error}</Text>
+    <View style={[styles.ad, { borderBottomColor: c.line }]}>
+      <View>
+        <Txt style={styles.name}>{a.username}</Txt>
+        {a.name || a.email ? <Txt mute>{[a.name, a.email].filter(Boolean).join(' · ')}</Txt> : null}
+        <View style={styles.meta}>
+          <View style={[styles.role, { borderColor: c.ink }, isSuper(a) && { backgroundColor: c.ink }]}>
+            <Txt style={{ fontFamily: Fonts.semibold, fontSize: 14, color: isSuper(a) ? c.bg : c.ink }}>{isSuper(a) ? 'Super admin' : 'Arbiter'}</Txt>
           </View>
-        )}
-
-        <View style={styles.formRow}>
-          <View style={{ flex: 1, marginRight: Spacing.sm }}>
-            <Text style={[styles.label, { color: c.textMuted }]}>Username *</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: c.surfaceSubtle, color: c.textBright, borderColor: c.border }]}
-              placeholder="e.g. arbiter_david"
-              placeholderTextColor={c.textMuted}
-              value={newUsername}
-              onChangeText={setNewUsername}
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.label, { color: c.textMuted }]}>Password *</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: c.surfaceSubtle, color: c.textBright, borderColor: c.border }]}
-              placeholder="••••••••"
-              placeholderTextColor={c.textMuted}
-              value={newPassword}
-              onChangeText={setNewPassword}
-              secureTextEntry
-            />
-          </View>
+          {a.created_at ? <Txt mute>since {fmtDate(a.created_at)}</Txt> : null}
         </View>
-
-        <View style={styles.checkboxRow}>
-          <TouchableOpacity
-            onPress={() => setIsSuper(!isSuper)}
-            style={[
-              styles.checkbox,
-              { backgroundColor: isSuper ? c.primary : c.surfaceSubtle, borderColor: isSuper ? c.borderHighlight : c.border },
-            ]}
-          >
-            {isSuper && <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '800' }}>✓</Text>}
-          </TouchableOpacity>
-          <Text style={[styles.checkboxLabel, { color: c.text }]}>
-            Grant Super Admin Privileges (Full system access)
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          onPress={handleCreate}
-          disabled={createLoading}
-          style={[styles.createBtn, { backgroundColor: c.primary }]}
-        >
-          {createLoading ? <ActivityIndicator color="#ffffff" /> : <Text style={{ color: '#ffffff', fontWeight: '700' }}>Create Admin</Text>}
-        </TouchableOpacity>
       </View>
 
-      {/* Admin List */}
-      <Text style={[styles.sectionTitle, { color: c.textBright, marginTop: Spacing.md, marginBottom: Spacing.sm }]}>
-        Existing Admins ({admins.length})
-      </Text>
-
-      {loading ? (
-        <ActivityIndicator size="large" color={c.primary} />
-      ) : (
-        <FlatList
-          data={admins}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => (
-            <View style={[styles.adminItem, { backgroundColor: c.surface, borderColor: c.border }]}>
-              <View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
-                  <Text style={[styles.adminName, { color: c.textBright }]}>{item.username}</Text>
-                  <View
-                    style={[
-                      styles.roleBadge,
-                      {
-                        backgroundColor: item.is_super ? c.primary + '22' : c.textMuted + '22',
-                        borderColor: item.is_super ? c.primary : c.border,
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: item.is_super ? c.primary : c.textMuted, fontSize: 10, fontWeight: '700' }}>
-                      {item.is_super ? 'SUPER ADMIN' : 'ARBITER'}
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={{ ...Typography.caption, color: c.textMuted, marginTop: 4 }}>
-                  Assigned Tournaments: {item.tournaments?.length ? item.tournaments.map((t) => t.name).join(', ') : (item.is_super ? 'All' : 'None')}
-                </Text>
+      <View style={styles.ts}>
+        {isSuper(a) ? (
+          <Txt mute>All tournaments</Txt>
+        ) : (
+          <>
+            {mine.length ? null : <Txt mute>No tournaments yet</Txt>}
+            {mine.map((t) => (
+              <View key={t.id} style={[styles.chip, { backgroundColor: c.sf, borderColor: c.line }]}>
+                <Txt style={{ fontFamily: Fonts.semibold, flexShrink: 1 }}>{t.name}</Txt>
+                <Pressable
+                  onPress={() => onUnassign(a, t)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${a.username} from ${t.name}`}
+                  style={({ pressed }) => [styles.chipX, pressed && { backgroundColor: c.line }]}
+                >
+                  <CloseIcon color={c.ink} size={12} weight={2} />
+                </Pressable>
               </View>
+            ))}
+            {free.length ? (
+              <View style={{ alignSelf: 'stretch' }}>
+                <Pressable
+                  onPress={() => setGiving((g) => !g)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Give ${a.username} a tournament`}
+                  accessibilityState={{ expanded: giving }}
+                  style={({ pressed }) => [styles.give, { borderColor: c.ink }, pressed && { backgroundColor: c.line }]}
+                >
+                  <Txt style={{ fontFamily: Fonts.semibold }}>Give a tournament</Txt>
+                  <Txt style={{ fontFamily: Fonts.semibold }}>{giving ? '−' : '+'}</Txt>
+                </Pressable>
+                {giving ? (
+                  <View style={[styles.menu, { borderColor: c.ink, backgroundColor: c.sf }]}>
+                    {free.map((t) => (
+                      <Pressable
+                        key={t.id}
+                        onPress={() => { setGiving(false); onAssign(a, t); }}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [styles.menuItem, { borderBottomColor: c.line }, pressed && { backgroundColor: c.line }]}
+                      >
+                        <Txt>{t.name}</Txt>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </>
+        )}
+        {rowError ? <ErrorText>{rowError}</ErrorText> : null}
+      </View>
 
-              <TouchableOpacity
-                onPress={() => handleDelete(item.id)}
-                style={[styles.deleteBtn, { borderColor: c.danger }]}
-              >
-                <Text style={{ color: c.danger, fontSize: 12, fontWeight: '600' }}>Delete</Text>
-              </TouchableOpacity>
+      <View style={styles.doRow}>
+        {me ? (
+          <Txt mute style={{ paddingVertical: 10 }}>You</Txt>
+        ) : asking ? (
+          <View style={{ gap: 8, alignSelf: 'stretch' }}>
+            <Txt style={{ fontFamily: Fonts.semibold }}>Delete {a.username}?</Txt>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Btn kind="red" small title="Delete account" onPress={() => onDelete(a)} />
+              <Btn kind="line" small title="Keep" onPress={onKeep} />
             </View>
-          )}
-        />
-      )}
+          </View>
+        ) : (
+          <Btn kind="danger" title="Delete" accessibilityLabel={`Delete ${a.username}`} onPress={() => onAsk(a)} style={{ marginLeft: -12 }} />
+        )}
+      </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: Spacing.md,
-  },
-  backBtn: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: Spacing.sm + 2,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-    marginBottom: Spacing.sm,
-  },
-  title: {
-    ...Typography.titleMedium,
-    fontWeight: '800',
-  },
-  subtitle: {
-    ...Typography.caption,
-    marginTop: 2,
-    marginBottom: Spacing.md,
-  },
-  card: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-  },
-  sectionTitle: {
-    ...Typography.titleSmall,
-    fontWeight: '700',
-    marginBottom: Spacing.sm,
-  },
-  alertBanner: {
-    padding: Spacing.sm,
-    borderRadius: 6,
-    borderWidth: 1,
-    marginBottom: Spacing.sm,
-  },
-  formRow: {
-    flexDirection: 'row',
-    marginBottom: Spacing.sm,
-  },
-  label: {
-    ...Typography.caption,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  input: {
-    height: 40,
-    borderRadius: 6,
-    borderWidth: 1,
-    paddingHorizontal: Spacing.sm,
-    ...Typography.bodyRegular,
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: Spacing.xs,
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.sm,
-  },
-  checkboxLabel: {
-    ...Typography.caption,
-  },
-  createBtn: {
-    height: 38,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing.sm,
-  },
-  adminItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Spacing.md,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: Spacing.sm,
-  },
-  adminName: {
-    ...Typography.bodyMedium,
-    fontWeight: '700',
-  },
-  roleBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  deleteBtn: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-});
+export default function AdminsScreen({ user }) {
+  const { c } = useTheme();
+  const [m, setM] = useState(null);
+  const [error, setError] = useState(null);
+  const [asking, setAsking] = useState(null);
+  const [rowError, setRowError] = useState(null); // { id, text }
+  const [form, setForm] = useState({ username: '', password: '', super: false });
+  const [formError, setFormError] = useState(null);
+  const [saved, setSaved] = useState(null);
+  const [sending, setSending] = useState(false);
 
+  const load = useCallback(async () => {
+    try {
+      const [admins, tournaments] = await Promise.all([AuthService.getAllAdmins(), TournamentService.getAll()]);
+      admins.sort((x, y) => Number(y.is_super) - Number(x.is_super) || x.username.localeCompare(y.username));
+      setM({ admins, tournaments });
+      setError(null);
+    } catch (e) {
+      setError(e.message);
+    }
+  }, []);
+
+  useEffect(() => { if (user && user.is_super) load(); }, [load, user]);
+
+  if (!user || !user.is_super) {
+    return <View style={{ padding: 16 }}><Txt>Only super admins can manage accounts.</Txt></View>;
+  }
+  if (!m) {
+    return <View style={styles.center}>{error ? <ErrorText>{error}</ErrorText> : <ActivityIndicator color={c.ink} />}</View>;
+  }
+
+  // Each row action reloads the list, and keeps any refusal next to the row it belongs to.
+  const rowAct = async (a, fn) => {
+    setRowError(null);
+    try { await fn(); } catch (e) { setRowError({ id: a.id, text: e.message }); }
+    await load();
+  };
+
+  const create = async () => {
+    setFormError(null); setSaved(null);
+    const username = form.username.trim();
+    if (!username || !form.password) { setFormError('Enter a username and a password.'); return; }
+    if (form.password.length < 8) { setFormError('Use at least 8 characters for the password.'); return; }
+    setSending(true);
+    try {
+      await AuthService.createAdmin({ username, password: form.password, is_super: form.super });
+    } catch (e) {
+      setSending(false);
+      setFormError(/already exists/i.test(e.message) ? 'That username is taken.' : e.message);
+      return;
+    }
+    setSending(false);
+    setForm({ username: '', password: '', super: false });
+    await load();
+    setSaved(`${username} can log in now.`);
+  };
+
+  const n = m.admins.length;
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        <View>
+          <H1 style={styles.h1}>Admins and arbiters</H1>
+          <Txt mute style={styles.intro}>Super admins run everything. Arbiters pair rounds and enter results only in the tournaments they are given.</Txt>
+        </View>
+
+        <View>
+          <H2 style={{ fontSize: 28, lineHeight: 31, marginBottom: 14 }}>{n} {n === 1 ? 'account' : 'accounts'}</H2>
+          <View style={{ borderTopWidth: 2, borderTopColor: c.ink }}>
+            {m.admins.map((a) => (
+              <AdminRow
+                key={a.id}
+                a={a}
+                me={user.id === a.id}
+                tournaments={m.tournaments}
+                asking={asking === a.id}
+                rowError={rowError && rowError.id === a.id ? rowError.text : null}
+                onAsk={(x) => { setAsking(x.id); setRowError(null); }}
+                onKeep={() => setAsking(null)}
+                onDelete={(x) => { setAsking(null); rowAct(x, () => AuthService.deleteAdmin(x.id)); }}
+                onAssign={(x, t) => rowAct(x, () => TournamentService.assignAdmin(t.id, x.id))}
+                onUnassign={(x, t) => rowAct(x, () => TournamentService.removeAdmin(t.id, x.id))}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={[styles.addbox, { backgroundColor: c.sf, borderColor: c.ink }]}>
+          <H2 style={{ fontSize: 28, lineHeight: 31 }}>Add an account</H2>
+          <Field label="Username" onBg value={form.username} onChangeText={(v) => { setForm((f) => ({ ...f, username: v })); setFormError(null); setSaved(null); }} autoCapitalize="none" autoCorrect={false} />
+          <Field label="Password" hint="At least 8 characters." onBg value={form.password} onChangeText={(v) => setForm((f) => ({ ...f, password: v }))} secureTextEntry autoCapitalize="none" autoComplete="password-new" textContentType="newPassword" />
+          <Toggle
+            on={form.super}
+            onPress={() => setForm((f) => ({ ...f, super: !f.super }))}
+            title="Super admin"
+            hint={form.super ? 'Full access, including this page' : 'Arbiter: only the tournaments you give them'}
+          />
+          <ErrorText>{formError}</ErrorText>
+          {saved ? <Txt style={{ fontFamily: Fonts.bold }} accessibilityLiveRegion="polite">{saved}</Txt> : null}
+          <Btn kind="red" title="Create account" onPress={create} disabled={sending} full />
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  page: { paddingTop: 16, paddingHorizontal: 16, paddingBottom: 32, gap: 36 },
+  h1: { fontFamily: Fonts.extrabold, fontSize: 36, lineHeight: 38, letterSpacing: -1.1 },
+  intro: { marginTop: 14, fontSize: 17, lineHeight: 24 },
+  ad: { paddingVertical: 20, gap: 10, borderBottomWidth: 1 },
+  name: { fontFamily: Fonts.bold, fontSize: 20, letterSpacing: -0.2 },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 8 },
+  role: { paddingHorizontal: 9, paddingVertical: 2, borderWidth: 1.5 },
+  ts: { alignItems: 'flex-start', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingLeft: 14, borderWidth: 1, maxWidth: '100%' },
+  chipX: { width: 44, height: 42, marginLeft: 6, alignItems: 'center', justifyContent: 'center' },
+  give: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44, paddingHorizontal: 12, borderWidth: 1.5 },
+  menu: { borderWidth: 1.5, borderTopWidth: 0 },
+  menuItem: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderBottomWidth: 1 },
+  doRow: { alignItems: 'flex-start' },
+  addbox: { borderWidth: 2, padding: 20, gap: 20 },
+});

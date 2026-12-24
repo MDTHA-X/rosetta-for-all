@@ -1,7 +1,27 @@
 // server/scripts/initDb.js
 require('dotenv').config();
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
+
+// Databases made before sign-up existed have no name or email column on admins. Add them.
+async function addAdminProfileColumns(isMysql) {
+  const rows = isMysql
+    ? await db.fetchAll(
+        "SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'admins'"
+      )
+    : await db.fetchAll('PRAGMA table_info(admins)');
+  const have = new Set(rows.map((r) => String(r.name || r.COLUMN_NAME).toLowerCase()));
+  if (!have.has('name')) {
+    await db.query('ALTER TABLE admins ADD COLUMN name VARCHAR(100) NULL');
+    console.log('[InitDB] Added admins.name');
+  }
+  if (!have.has('email')) {
+    await db.query('ALTER TABLE admins ADD COLUMN email VARCHAR(254) NULL');
+    await db.query('CREATE UNIQUE INDEX admins_email_unique ON admins (email)');
+    console.log('[InitDB] Added admins.email');
+  }
+}
 
 async function runInit() {
   console.log('[InitDB] Starting database initialization...');
@@ -24,6 +44,8 @@ async function runInit() {
     `CREATE TABLE IF NOT EXISTS admins (
       id ${autoInc} ${primaryKey},
       username VARCHAR(255) NOT NULL UNIQUE,
+      name VARCHAR(100) NULL,
+      email VARCHAR(254) NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
       is_super ${isMysql ? 'TINYINT(1)' : 'INTEGER'} NOT NULL DEFAULT 0,
       created_at ${isMysql ? 'INT' : 'INTEGER'} NOT NULL
@@ -103,38 +125,48 @@ async function runInit() {
   for (const statement of tableStatements) {
     await db.query(statement);
   }
+  await addAdminProfileColumns(isMysql);
   console.log('[InitDB] Tables created or verified.');
 
-  // Seed default admin accounts
-  const mdthaHash = await bcrypt.hash('mdtha', 10);
-  const adminHash = await bcrypt.hash('admin', 10);
   const now = Math.floor(Date.now() / 1000);
 
-  const existingMdtha = await db.fetch('SELECT id FROM admins WHERE username = ?', ['mdtha']);
-  if (!existingMdtha) {
+  // First run only: create one super admin. Its name and password come from ADMIN_USERNAME and
+  // ADMIN_PASSWORD; without a password a random one is made and printed once. There are no
+  // built-in accounts, because a known username and password would let anyone in.
+  const adminCount = await db.fetch('SELECT COUNT(*) as cnt FROM admins');
+  if (adminCount && Number(adminCount.cnt) === 0) {
+    const username = (process.env.ADMIN_USERNAME || 'admin').trim();
+    const given = process.env.ADMIN_PASSWORD;
+    const password = given || crypto.randomBytes(12).toString('base64url');
     await db.query(
       'INSERT INTO admins (username, password_hash, is_super, created_at) VALUES (?, ?, 1, ?)',
-      ['mdtha', mdthaHash, now]
+      [username, await bcrypt.hash(password, 10), now]
     );
-    console.log('[InitDB] Seeded super admin account: "mdtha"');
+    if (given) {
+      console.log(`[InitDB] Created super admin "${username}" with the password from ADMIN_PASSWORD.`);
+    } else {
+      console.log('[InitDB] =====================================================');
+      console.log(`[InitDB] Created super admin "${username}" with password: ${password}`);
+      console.log('[InitDB] It is shown only this once. Log in and change it.');
+      console.log('[InitDB] =====================================================');
+    }
   }
 
-  const existingAdmin = await db.fetch('SELECT id FROM admins WHERE username = ?', ['admin']);
-  if (!existingAdmin) {
-    await db.query(
-      'INSERT INTO admins (username, password_hash, is_super, created_at) VALUES (?, ?, 1, ?)',
-      ['admin', adminHash, now]
-    );
-    console.log('[InitDB] Seeded admin account: "admin"');
+  // Older installs were seeded with admin/admin and mdtha/mdtha. Say so loudly until they change.
+  for (const name of ['admin', 'mdtha']) {
+    const row = await db.fetch('SELECT password_hash FROM admins WHERE username = ?', [name]);
+    if (row && (await bcrypt.compare(name, row.password_hash))) {
+      console.warn(`[InitDB] WARNING: the account "${name}" still has its default password. Change it or delete the account.`);
+    }
   }
 
   // Create sample tournament if none exists
   const count = await db.fetch('SELECT COUNT(*) as cnt FROM tournaments');
   if (count && count.cnt === 0) {
-    const admin = await db.fetch('SELECT id FROM admins WHERE username = ?', ['mdtha']);
+    const admin = await db.fetch('SELECT id FROM admins WHERE is_super = 1 ORDER BY id ASC');
     const tResult = await db.query(
       `INSERT INTO tournaments (slug, name, type, time_control, rounds_count, default_rating, status, admin_id, created_at) 
-       VALUES ('rosetta-open', 'Rosetta Open Championship', 'standard', '15+10', 5, 1200, 'active', ?, ?)`,
+       VALUES ('rosetta-open', 'Rosetta Open Championship', 'open', '15+10', 5, 1200, 'active', ?, ?)`,
       [admin?.id || null, now]
     );
     const tournamentId = tResult.insertId || 1;
