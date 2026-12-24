@@ -11,6 +11,7 @@ const THEME_KEY = 'rosetta_theme';
 export const ctx = {
   user: null,
   route: { view: 'main' },
+  prevHash: null, // the page before this one, so login can send people back
   state: {},
   model: null,
   error: null,
@@ -153,7 +154,9 @@ document.addEventListener('keydown', (ev) => {
   if (view.actions && view.actions.escape) run(view.actions.escape, ev.target, ev);
 });
 
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', (ev) => {
+  const from = (ev.oldURL || '').split('#')[1];
+  if (from !== undefined) ctx.prevHash = '#' + from;
   const next = parse(location.hash);
   const prev = ctx.route;
   const samePage = prev.view === next.view && prev.id === next.id;

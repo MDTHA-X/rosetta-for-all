@@ -392,9 +392,10 @@ abbr[title] { text-decoration: none; }
 .pass { display: flex; border: 1.5px solid var(--ink); background: var(--sf); }
 .pass input { flex: 1; height: 49px; padding: 0 14px; background: transparent; border: 0; font-size: 17px; }
 .pass button { padding: 0 16px; background: transparent; border: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.formpage .linkbtn { align-self: flex-start; }
 .back-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .formpage { padding: clamp(28px, 4vw, 56px) var(--pad); display: flex; flex-direction: column; justify-content: center; }
-.formpage > div { width: min(460px, 100%); display: flex; flex-direction: column; gap: 22px; }
+.formpage > div, .formpage > form { width: min(460px, 100%); display: flex; flex-direction: column; gap: 22px; }
 
 /* New tournament */
 .tf { padding: clamp(28px, 3.6vw, 48px) var(--pad); display: flex; flex-direction: column; gap: 24px; }
