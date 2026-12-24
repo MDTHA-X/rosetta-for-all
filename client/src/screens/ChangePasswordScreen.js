@@ -1,171 +1,83 @@
 // client/src/screens/ChangePasswordScreen.js
+// The account page on a phone: change the password, open Admins (super admins), or log out.
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { AuthService } from '../services/authService';
-import { Colors, Spacing, Typography } from '../constants/theme';
+import Piece from '../components/Piece';
+import { useTheme, useNav, Txt, H1, Btn, Field, LinkBtn, ErrorText, Notice } from '../components/ui';
+import { Fonts } from '../constants/theme';
 
-export default function ChangePasswordScreen({ theme = 'dark', onSuccess, onCancel }) {
-  const c = Colors[theme];
-
-  const [oldPassword, setOldPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState(null);
+export default function ChangePasswordScreen({ user, onLogout }) {
+  const { c } = useTheme();
+  const nav = useNav();
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [again, setAgain] = useState('');
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const [ok, setOk] = useState(false);
 
-  const handleSubmit = async () => {
-    if (!oldPassword || !newPassword || !confirmPassword) {
-      setError('All fields are required.');
-      return;
-    }
+  if (!user) {
+    return (
+      <View style={{ padding: 16, gap: 14 }}>
+        <Txt>Log in to change your password.</Txt>
+        <Btn kind="red" title="Arbiter login" onPress={() => nav.replace({ name: 'login' })} style={{ alignSelf: 'flex-start' }} />
+      </View>
+    );
+  }
 
-    if (newPassword !== confirmPassword) {
-      setError('New passwords do not match.');
-      return;
-    }
+  const match = !again ? 'Type it once more.' : b === again ? 'The two passwords match.' : 'These don’t match yet.';
 
+  const save = async () => {
+    setOk(false);
+    if (!a || !b || !again) { setError('Fill in all three fields.'); return; }
+    if (b.length < 8) { setError('Use at least 8 characters for the new password.'); return; }
+    if (b !== again) { setError('The new passwords don’t match.'); return; }
+    setError(null);
+    setSending(true);
     try {
-      setLoading(true);
-      setError(null);
-      setMessage(null);
-      await AuthService.changePassword(oldPassword, newPassword, confirmPassword);
-      setMessage('Password successfully changed!');
-      setTimeout(() => {
-        onSuccess && onSuccess();
-      }, 1500);
-    } catch (err) {
-      setError(err.message || 'Failed to update password');
-    } finally {
-      setLoading(false);
+      await AuthService.changePassword(a, b, again);
+    } catch (e) {
+      setSending(false);
+      setError(e.status === 400 && /incorrect/i.test(e.message) ? 'Your current password is not right.' : e.message);
+      return;
     }
+    setSending(false);
+    setA(''); setB(''); setAgain('');
+    setOk(true);
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: c.background }]}>
-      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[styles.title, { color: c.textBright }]}>🔑 Change Password</Text>
-        <Text style={[styles.subtitle, { color: c.textMuted }]}>
-          Update your administrative login credentials
-        </Text>
-
-        {error && (
-          <View style={[styles.alertBanner, { backgroundColor: c.danger + '22', borderColor: c.danger }]}>
-            <Text style={{ color: c.danger }}>✕ {error}</Text>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <View style={styles.form}>
+          <View>
+            <H1 style={styles.h1}>Change password</H1>
+            <Txt mute style={styles.intro}>For the account {user.username}.</Txt>
           </View>
-        )}
-
-        {message && (
-          <View style={[styles.alertBanner, { backgroundColor: c.success + '22', borderColor: c.success }]}>
-            <Text style={{ color: c.success }}>✓ {message}</Text>
+          {ok ? <Notice>Your password is changed.</Notice> : null}
+          <ErrorText>{error}</ErrorText>
+          <Field label="Current password" value={a} onChangeText={(v) => { setA(v); setOk(false); }} secureTextEntry autoCapitalize="none" autoComplete="password" textContentType="password" />
+          <Field label="New password" hint="At least 8 characters." value={b} onChangeText={setB} secureTextEntry autoCapitalize="none" autoComplete="password-new" textContentType="newPassword" />
+          <Field label="New password again" value={again} onChangeText={setAgain} secureTextEntry autoCapitalize="none" autoComplete="password-new" textContentType="newPassword" hint={match} onSubmitEditing={save} />
+          <View style={styles.actions}>
+            <Btn kind="red" title={sending ? 'Saving…' : 'Save password'} onPress={save} disabled={sending} style={{ minHeight: 54 }} />
+            <Btn kind="line" title="Cancel" onPress={nav.back} style={{ minHeight: 54 }} />
           </View>
-        )}
-
-        <View style={styles.formGroup}>
-          <Text style={[styles.label, { color: c.textMuted }]}>Current Password *</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: c.surfaceSubtle, color: c.textBright, borderColor: c.border }]}
-            placeholder="Enter current password"
-            placeholderTextColor={c.textMuted}
-            value={oldPassword}
-            onChangeText={setOldPassword}
-            secureTextEntry
-          />
+          <View style={{ gap: 4 }}>
+            {user.is_super ? <LinkBtn title="Admins and arbiters" onPress={() => nav.go({ name: 'admins' })} /> : null}
+            <LinkBtn title={`Log out of ${user.username}`} onPress={onLogout} />
+          </View>
         </View>
-
-        <View style={styles.formGroup}>
-          <Text style={[styles.label, { color: c.textMuted }]}>New Password *</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: c.surfaceSubtle, color: c.textBright, borderColor: c.border }]}
-            placeholder="Enter new password"
-            placeholderTextColor={c.textMuted}
-            value={newPassword}
-            onChangeText={setNewPassword}
-            secureTextEntry
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Text style={[styles.label, { color: c.textMuted }]}>Confirm New Password *</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: c.surfaceSubtle, color: c.textBright, borderColor: c.border }]}
-            placeholder="Re-enter new password"
-            placeholderTextColor={c.textMuted}
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            secureTextEntry
-          />
-        </View>
-
-        <View style={styles.actions}>
-          <TouchableOpacity onPress={onCancel} style={[styles.btn, { borderColor: c.border, backgroundColor: c.surfaceSubtle }]}>
-            <Text style={{ color: c.text }}>Cancel</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={handleSubmit} disabled={loading} style={[styles.btn, { backgroundColor: c.primary }]}>
-            {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={{ color: '#ffffff', fontWeight: '700' }}>Save Password</Text>}
-          </TouchableOpacity>
-        </View>
-      </View>
-    </View>
+        <Piece kind="rook" height={240} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.md,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: Spacing.xl,
-  },
-  title: {
-    ...Typography.titleSmall,
-    fontWeight: '800',
-  },
-  subtitle: {
-    ...Typography.caption,
-    marginTop: 4,
-    marginBottom: Spacing.lg,
-  },
-  alertBanner: {
-    padding: Spacing.md,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: Spacing.md,
-  },
-  formGroup: {
-    marginBottom: Spacing.md,
-  },
-  label: {
-    ...Typography.caption,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  input: {
-    height: 42,
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: Spacing.md,
-    ...Typography.bodyRegular,
-  },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: Spacing.sm,
-    marginTop: Spacing.md,
-  },
-  btn: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
+  form: { flex: 1, padding: 16, gap: 22 },
+  h1: { fontFamily: Fonts.extrabold, fontSize: 36, lineHeight: 38, letterSpacing: -1.1 },
+  intro: { marginTop: 14, fontSize: 17 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
 });
-

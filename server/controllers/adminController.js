@@ -2,14 +2,15 @@
 const bcrypt = require('bcryptjs');
 const Admin = require('../models/Admin');
 const Tournament = require('../models/Tournament');
+const { checkName, checkEmail, checkUsername, checkPassword, collect, sendFieldErrors } = require('../utils/validation');
 
 class AdminController {
   static async getAllAdmins(req, res) {
     try {
-      const admins = await Admin.findAll();
-      for (const adm of admins) {
-        adm.tournaments = await Admin.getAssignedTournaments(adm.id);
-        adm.is_super = Number(adm.is_super) === 1;
+      const rows = await Admin.findAll();
+      const admins = [];
+      for (const row of rows) {
+        admins.push({ ...Admin.toPublic(row), tournaments: await Admin.getAssignedTournaments(row.id) });
       }
       return res.json(admins);
     } catch (err) {
@@ -19,36 +20,46 @@ class AdminController {
   }
 
   static async createAdmin(req, res) {
-    const { username, password, is_super, tournament_ids } = req.body;
+    const { username, password, is_super, tournament_ids, name, email } = req.body;
 
-    const trimmedUsername = (username || '').trim();
-    if (!trimmedUsername || !password) {
-      return res.status(400).json({ error: 'Username and password are required' });
-    }
+    const errors = collect({
+      username: checkUsername(username),
+      password: checkPassword(password),
+      name: checkName(name, { required: false }),
+      email: checkEmail(email, { required: false }),
+    });
+    if (errors) return sendFieldErrors(res, errors);
+    const trimmedUsername = username.trim();
 
     try {
       const existing = await Admin.findByUsername(trimmedUsername);
       if (existing) {
-        return res.status(400).json({ error: 'An admin with this username already exists' });
+        return res.status(409).json({ error: 'An admin with this username already exists' });
+      }
+      if (email && (await Admin.findByEmail(email))) {
+        return res.status(409).json({ error: 'An account with this email already exists' });
       }
 
       const hash = await bcrypt.hash(password, 10);
       const newAdmin = await Admin.create({
         username: trimmedUsername,
         password_hash: hash,
-        is_super: is_super ? 1 : 0,
+        is_super: is_super === true || is_super === 1 || is_super === '1' || is_super === 'true' ? 1 : 0,
+        name: name ? name.trim() : null,
+        email: email || null,
       });
 
       if (Array.isArray(tournament_ids)) {
         for (const tId of tournament_ids) {
-          await Tournament.assignAdmin(tId, newAdmin.id);
+          const id = parseInt(tId, 10);
+          if (id && (await Tournament.findById(id))) await Tournament.assignAdmin(id, newAdmin.id);
         }
       }
 
-      return res.status(201).json({ success: true, id: newAdmin.id, username: newAdmin.username });
+      return res.status(201).json({ success: true, ...newAdmin });
     } catch (err) {
       console.error('[AdminController.createAdmin]', err);
-      return res.status(500).json({ error: 'Failed to create admin: ' + err.message });
+      return res.status(500).json({ error: 'Failed to create admin' });
     }
   }
 
