@@ -178,8 +178,8 @@ export const ErrorText = ({ children, style }) =>
 export function Notice({ children }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.notice, { borderColor: c.ink, backgroundColor: c.sf }]} accessibilityLiveRegion="polite">
-      <Txt style={{ fontFamily: Fonts.semibold }}>{children}</Txt>
+    <View style={[styles.notice, { backgroundColor: c.ink }]} accessibilityLiveRegion="polite">
+      <Txt style={{ fontFamily: Fonts.semibold, color: c.bg }}>{children}</Txt>
     </View>
   );
 }
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   switch: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48 },
   knobTrack: { width: 52, height: 29 },
   knob: { position: 'absolute', top: 3, width: 23, height: 23 },
-  notice: { borderWidth: 2, padding: 14 },
+  notice: { paddingVertical: 16, paddingHorizontal: 18 },
   confirm: { borderWidth: 2, padding: 16, gap: 12 },
   pips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   pip: { width: 14, height: 14, borderWidth: 1.5 },
