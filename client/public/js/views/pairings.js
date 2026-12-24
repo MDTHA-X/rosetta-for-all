@@ -1,8 +1,10 @@
 // Pairings: one round's boards, or the empty state before round 1.
+// Arbiters of the tournament get the Enter results version (results.js).
 import { Rounds } from '../api.js';
 import { h, sides, ptsLabel, games, roundState, scoresBefore, titled } from '../util.js';
 import { header, footer, tournamentHead, phoneTabs, roundPicker } from '../ui.js';
 import { loadTournament, canManage } from './common.js';
+import results from './results.js';
 
 async function load(route) {
   const m = await loadTournament(route.id);
@@ -136,13 +138,17 @@ function publicBody(m, ctx) {
 }
 
 function render(m, ctx) {
-  const body = m.round ? publicBody(m, ctx) : beforeRound1(m, ctx);
+  const manage = canManage(ctx, m.t);
+  let body;
+  if (!m.round) body = beforeRound1(m, ctx);
+  else if (manage) body = results.body(m, ctx);
+  else body = publicBody(m, ctx);
   return h`${header(ctx, { back: true })}
-  <main>
+  <main class="${m.round && manage ? 'is-results' : ''}">
     ${tournamentHead(m.t, 'pairings', m.players.length)}
     <div class="page">${body}</div>
   </main>
-  <div class="dock">${phoneTabs(m.t, 'pairings')}</div>
+  <div class="dock">${m.round && manage ? results.bar(m, ctx) : ''}${phoneTabs(m.t, 'pairings')}</div>
   ${footer()}`;
 }
 
@@ -160,7 +166,9 @@ export default {
       ctx.state = {};
       ctx.go(`#/t/${ctx.model.t.id}/pairings/${r.round ? r.round.number : 1}`);
     },
+    ...results.actions,
   },
+  changes: { ...results.changes },
 };
 
 export { sortBoards };
