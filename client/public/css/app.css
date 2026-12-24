@@ -286,7 +286,7 @@ h1, h2, h3, p { margin: 0; }
 .stt .l { text-align: left; }
 .stt tbody tr:hover td, .stt tbody tr:hover th { background: var(--sf); }
 .stt .rk { height: 54px; text-align: left; font-size: 20px; font-weight: 500; }
-.stt .rk.top { font-weight: 800; }
+.stt .rk.hi { font-weight: 800; }
 .stt .who { text-align: left; font-weight: 400; }
 .stt .who a { font-size: 17px; font-weight: 700; text-decoration: none; }
 .stt .who span { font-size: 14px; color: var(--mute); }
@@ -305,6 +305,11 @@ h1, h2, h3, p { margin: 0; }
 .tb dt { font-weight: 800; }
 .tb dd { margin: 0; color: var(--mute); font-size: 15px; }
 .slist { display: none; }
+.st-page { gap: 36px; }
+.st-sec { display: flex; flex-direction: column; gap: 14px; }
+.ph-top { padding: 6px 16px 16px; flex-direction: column; gap: 14px; }
+.ph-top h1 { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
+abbr[title] { text-decoration: none; }
 
 /* ---------- Player card ---------- */
 .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -512,7 +517,7 @@ h1, h2, h3, p { margin: 0; }
   .rounds.full { width: 100%; flex-wrap: nowrap; gap: 5px; }
   .rounds.full .rq { flex: 1; width: auto; height: 44px; font-size: 18px; }
   .phone-line { padding: 0 16px; font-size: 15px; }
-  .pt, .stt-wrap, .pl-wrap { display: none; }
+  .pt, .st-sec .scroll, .pl-wrap { display: none; }
   .plist { display: block; border-top: 2px solid var(--edge); }
   .prow { display: flex; height: 70px; border-bottom: 1px solid #7A7F7A; }
   .prow a { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; text-decoration: none; }
@@ -554,13 +559,16 @@ h1, h2, h3, p { margin: 0; }
 
   /* Standings */
   .lead { display: none; }
+  .is-standings .thead, .st-intro { display: none; }
+  .ph-top.phone-only { display: flex !important; }
+  .st-page { gap: 0; padding-bottom: 0; }
   .st-intro { padding: 0 16px; }
   .st-intro p { display: none; }
   .st-intro .find { flex: 1 1 100%; }
   .slist { display: block; border-top: 2px solid var(--ink); }
   .srow { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 76px; padding: 8px 16px; border-bottom: 1px solid var(--line); text-decoration: none; }
   .srow .rk { font-size: 19px; font-weight: 500; }
-  .srow .rk.top { font-weight: 800; }
+  .srow .rk.hi { font-weight: 800; }
   .srow .who { line-height: 1.2; }
   .srow .who b { display: block; font-size: 17px; font-weight: 700; }
   .srow .mini { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 6px; }
