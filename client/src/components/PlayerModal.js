@@ -124,7 +124,7 @@ export default function PlayerModal({ visible, player, tournamentId, onClose, on
 
               <ErrorText>{error}</ErrorText>
 
-              {removing ? (
+              {removing && player ? (
                 <Confirm>
                   <Txt style={{ lineHeight: 23 }}>
                     <Txt style={{ fontFamily: Fonts.bold }}>Remove {player.name}? </Txt>

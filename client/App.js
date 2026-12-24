@@ -25,6 +25,7 @@ function backLabel(stack) {
   if (prev.name === 'tournament') return TAB_LABEL[prev.tab] || 'Tournament';
   if (prev.name === 'player') return 'Player';
   if (prev.name === 'admins') return 'Admins';
+  if (prev.name === 'password') return 'Account';
   return 'Back';
 }
 
