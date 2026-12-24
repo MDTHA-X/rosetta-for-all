@@ -2,5 +2,6 @@
 import main from './main.js';
 import pairings from './pairings.js';
 import standings from './standings.js';
+import player from './player.js';
 
-export default { main, pairings, standings };
+export default { main, pairings, standings, player };
