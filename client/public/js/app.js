@@ -1,7 +1,7 @@
 // Router and runtime for the web client.
 // Views are plain objects: { load(route, ctx), render(model, ctx), title?, actions?, inputs?, changes? }.
 // Clicks reach views through data-act="name", typing through data-in="name", selects through data-change="name".
-import { Auth, token } from './api.js';
+import { Auth, Tournaments, token } from './api.js';
 import { h } from './util.js';
 import { header, footer, errorBlock } from './ui.js';
 import views from './views/index.js';
@@ -176,6 +176,16 @@ async function boot() {
       if (me && me.logged_in) ctx.user = { id: me.id, username: me.username, is_super: !!me.is_super };
       else token.set(null);
     } catch { /* stay logged out if the server is down */ }
+  }
+  const slugMatch = !location.hash && location.pathname.match(/^\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i);
+  if (slugMatch) {
+    try {
+      const list = await Tournaments.list();
+      const found = Array.isArray(list) && list.find((t) => t.slug && t.slug.toLowerCase() === slugMatch[1].toLowerCase());
+      if (found) {
+        history.replaceState(null, '', `/#/t/${found.id}/pairings`);
+      }
+    } catch { /* fall through to home if lookup fails */ }
   }
   ctx.route = parse(location.hash);
   load();
